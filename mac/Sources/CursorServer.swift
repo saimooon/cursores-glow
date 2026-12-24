@@ -99,8 +99,10 @@ enum CursorServer {
 
     // MARK: apply and go back
 
-    /// The pointer on the screen stays as it was until something redraws it: its size is touched and left the same.
+    /// Registering leaves the last one on the screen, so the arrow goes back. And the pointer stays as it was until
+    /// something redraws it: its size is touched and left the same.
     private static func redraw() {
+        _ = setCore!(cid, 0)
         var scale: Float = 0
         guard let getScale = getScale, let setScale = setScale, getScale(cid, &scale) == 0, scale > 0 else { return }
         _ = setScale(cid, scale + 0.3)
@@ -145,7 +147,6 @@ enum CursorServer {
         }
         _ = unregisterCore!(cid) // the rest are loaded again by the system when they are asked for
         for id in 0..<45 { _ = setCore!(cid, Int32(id)) }
-        _ = setCore!(cid, 0)
         redraw()
     }
 }

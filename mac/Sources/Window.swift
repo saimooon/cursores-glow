@@ -360,6 +360,7 @@ final class MainWindow: NSWindow, NSWindowDelegate {
                 self.busy = false
                 self.status.stringValue = message
                 self.refresh()
+                NSCursor.arrow.set()
             }
         }
     }

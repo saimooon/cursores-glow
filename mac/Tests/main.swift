@@ -79,6 +79,12 @@ if options.first == "puestos" {
     print(bad.isEmpty ? "puestos" : "NO puestos (\(bad.count))")
     exit(bad.isEmpty ? 0 : 1)
 }
+if options.first == "flecha" { // the pointer on the screen now is our arrow, not the last cursor registered
+    let ours = CursorServer.build("Arrow", Look.parse(options[1], options[2])!, PointerSize.parse(options[3])!), seen = NSCursor.currentSystem
+    print("puntero ahora: \(seen.map { "\($0.image.size) \($0.hotSpot)" } ?? "?"), flecha: \(ours.size) \(ours.hot)")
+    guard let s = seen, s.image.size == ours.size, abs(s.hotSpot.x - ours.hot.x) <= 1, abs(s.hotSpot.y - ours.hot.y) <= 1 else { print("NO es la flecha"); exit(1) }
+    exit(0)
+}
 if options.first == "sacar" { CursorServer.restore(); exit(0) }
 if options.first == "originales" {
     let ours = CursorServer.names.filter { CursorServer.exists("cl.simonandaur.cursoresglow." + $0.name) }

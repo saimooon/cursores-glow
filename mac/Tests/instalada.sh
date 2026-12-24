@@ -40,6 +40,7 @@ open "/Applications/Cursores Glow.app"; sleep 6
 pgrep -fl CursoresGlow
 "$P" pulsar 836,90 702,307 732,459; sleep 5    # Gamer, Negro, Instalar
 screencapture -C -x "$SHOTS/pantalla-ventana.png" || true
+"$P" flecha gamer negro 1.75
 "$P" puestos gamer negro 1.75
 "$P" pulsar 732,510; sleep 5                   # Volver al puntero de Apple
 "$P" originales
