@@ -62,7 +62,7 @@ namespace CursoresGlow
                 case "SizeWE": g.DoubleArrow(90, 11.5f, 4.9f); break;
                 case "SizeNWSE": g.DoubleArrow(-45, 12f, 4.9f); break;
                 case "SizeNESW": g.DoubleArrow(45, 12f, 4.9f); break;
-                case "SizeAll": g.DoubleArrow(0, 12.5f, 4f); g.DoubleArrow(90, 12.5f, 4f); break;
+                case "SizeAll": float w = g.Angular ? 3.4f : 4f; g.DoubleArrow(0, 12.5f, w); g.DoubleArrow(90, 12.5f, w); break;
                 case "UpArrow": g.Up(); break;
                 case "Hand": g.HandShape(); break;
                 case "Pin": g.Arrow(); g.PinBadge(); break;

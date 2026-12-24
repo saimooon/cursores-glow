@@ -11,10 +11,12 @@ namespace CursoresGlow
     /// <summary>Writes .cur (still), .ani (animated) and .ico files.</summary>
     public static class CursorFile
     {
-        public const int Frames = 18;
-        const int JiffiesPerFrame = 3; // 1/60 s each
+        /// <summary>One turn: 2.4 s for the light around the edge, 0.9 s for the rest.</summary>
+        public static int FramesOf(Look look) { return look.Traced ? 36 : 18; }
+        static int JiffiesPerFrame(Look look) { return look.Traced ? 4 : 3; } // 1/60 s each
         static readonly int[] StillSizes = { 32, 48, 64, 96, 128 };
         static readonly int[] MovingSizes = { 32, 48, 64, 96 };
+        static readonly int[] TracedSizes = { 32, 48, 64 }; // twice the frames: keeps the set near 20 MB
 
         public static bool Moves(string role, Look look)
         {
@@ -33,7 +35,7 @@ namespace CursoresGlow
 
         public static byte[] Icon(Look look)
         {
-            return Still("Arrow", look, new[] { 16, 24, 32, 48, 64, 128 }, 0, 1);
+            return Still("Arrow", look, new[] { 16, 24, 32, 48, 64, 128 }, 0.95f, 1);
         }
 
         static byte[] Still(string role, Look look, int[] sizes, float phase, short type)
@@ -92,15 +94,16 @@ namespace CursoresGlow
 
         static byte[] Animated(string role, Look look)
         {
+            int count = FramesOf(look);
             var frames = new MemoryStream();
             var f = new BinaryWriter(frames);
             f.Write(Encoding.ASCII.GetBytes("fram"));
-            for (int i = 0; i < Frames; i++)
-                Chunk(f, "icon", Still(role, look, MovingSizes, i / (float)Frames, 2));
+            for (int i = 0; i < count; i++)
+                Chunk(f, "icon", Still(role, look, look.Traced ? TracedSizes : MovingSizes, i / (float)count, 2));
 
             var header = new MemoryStream();
             var h = new BinaryWriter(header);
-            foreach (int v in new[] { 36, Frames, Frames, 0, 0, 0, 0, JiffiesPerFrame, 1 }) h.Write(v);
+            foreach (int v in new[] { 36, count, count, 0, 0, 0, 0, JiffiesPerFrame(look), 1 }) h.Write(v);
 
             var body = new MemoryStream();
             var b = new BinaryWriter(body);

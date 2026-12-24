@@ -79,7 +79,7 @@ namespace CursoresGlow
             }
             int size = Theme.Px(48);
             if (look != null)
-                using (Bitmap b = Renderer.Draw("Arrow", look, size, 0)) g.DrawImage(b, new Rectangle((Width - size) / 2, Theme.Px(9), size, size));
+                using (Bitmap b = Renderer.Draw("Arrow", look, size, 0.95f)) g.DrawImage(b, new Rectangle((Width - size) / 2, Theme.Px(9), size, size));
             TextRenderer.DrawText(g, Text, Font, new Rectangle(0, Height - Theme.Px(31), Width, Theme.Px(24)),
                 Checked ? Theme.Text : Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
@@ -149,8 +149,15 @@ namespace CursoresGlow
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Back;
             AccessibleName = "Muestra de los cursores";
-            timer.Tick += delegate { frame = (frame + 1) % CursorFile.Frames; Invalidate(); };
+            timer.Tick += delegate { Advance(); };
             timer.Start();
+        }
+
+        void Advance()
+        {
+            if (look == null) return;
+            frame = (frame + 1) % CursorFile.FramesOf(look);
+            Invalidate();
         }
 
         public Look Look
@@ -158,6 +165,8 @@ namespace CursoresGlow
             set
             {
                 look = value;
+                timer.Interval = look.Traced ? 66 : 50;
+                frame = 0;
                 turn++;
                 Forget();
                 Invalidate();
@@ -234,7 +243,7 @@ namespace CursoresGlow
             int f = CursorFile.Moves(role, look) ? frame : 0;
             string id = role + f;
             Bitmap b;
-            if (!frames.TryGetValue(id, out b)) frames[id] = b = Renderer.Draw(role, look, size, f / (float)CursorFile.Frames);
+            if (!frames.TryGetValue(id, out b)) frames[id] = b = Renderer.Draw(role, look, size, f / (float)CursorFile.FramesOf(look));
             return b;
         }
 

@@ -22,6 +22,8 @@ static class Tests
     {
         if (args.Length == 2 && args[0] == "sheet") { Sheet(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "icon") { File.WriteAllBytes(args[1], CursorFile.Icon(Look.RainbowOf(Style.Gamer))); return 0; }
+        if (args.Length == 2 && args[0] == "trace") { Trace(args[1]); return 0; }
+        if (args.Length == 2 && args[0] == "shapes") { Shapes(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "window") { Window(args[1]); return 0; }
         string dir = Path.Combine(Path.GetTempPath(), "CursoresGlowPruebas-" + Guid.NewGuid().ToString("N"));
         try { Files(dir); Names(); Registry_(dir); }
@@ -51,7 +53,7 @@ static class Tests
                     DeleteObject(info.Mask); DeleteObject(info.Color);
                     // A second frame exists only when Windows really read it as an animation.
                     uint rate, steps;
-                    if (CursorFile.Moves(role.Key, look) && (GetCursorFrameInfo(cursor, 0, 1, out rate, out steps) == IntPtr.Zero || steps != CursorFile.Frames))
+                    if (CursorFile.Moves(role.Key, look) && (GetCursorFrameInfo(cursor, 0, 1, out rate, out steps) == IntPtr.Zero || steps != CursorFile.FramesOf(look)))
                     { all = false; Console.WriteLine("  animación " + file); }
                     DestroyCursor(cursor);
                     using (Bitmap bmp = Renderer.Draw(role.Key, look, 32, 0))
@@ -146,6 +148,68 @@ static class Tests
                 var client = new Rectangle(corner.X - form.Left, corner.Y - form.Top, form.ClientSize.Width, form.ClientSize.Height);
                 using (Bitmap inside = bmp.Clone(client, bmp.PixelFormat)) inside.Save(file);
             }
+        }
+    }
+
+    /// <summary>The shapes as data for the web page, in hundredths of a unit: it draws the same cursors.</summary>
+    static void Shapes(string file)
+    {
+        var js = new System.Text.StringBuilder("/* Generado por build.ps1 de cursores-glow. No editar a mano. */\nwindow.GLOW_SHAPES={");
+        foreach (Style style in new[] { Style.Oscuro, Style.Gamer })
+        {
+            js.Append(style == Style.Gamer ? "},\nangular:{" : "\nround:{");
+            for (int i = 0; i < Role.All.Length; i++)
+                using (Glyph g = Glyph.For(Role.All[i].Key, style))
+                {
+                    js.Append(i == 0 ? "\n" : ",\n").Append(Role.All[i].Key).Append(":{h:[" + N(g.Hot.X) + "," + N(g.Hot.Y) + "],p:[");
+                    for (int k = 0; k < g.Parts.Count; k++)
+                    {
+                        Part p = g.Parts[k];
+                        bool closed = p.Width == 0 || (p.Path.PathTypes[p.Path.PointCount - 1] & 0x80) != 0;
+                        p.Path.Flatten(null, 0.03f);
+                        js.Append((k == 0 ? "[" : ",[") + (int)p.Kind + "," + N(p.Width) + "," + (closed ? 1 : 0) + ",").Append(Flat(p.Path.PathPoints)).Append("]");
+                    }
+                    js.Append("]");
+                    if (g.Spins) js.Append(",s:[" + N(g.SpinCenter.X) + "," + N(g.SpinCenter.Y) + "," + N(g.SpinRadius) + "," + N(g.SpinWidth) + "]");
+                    if (style == Style.Gamer)
+                    {
+                        js.Append(",c:[");
+                        var lines = Contour.Of(Role.All[i].Key, style, Renderer.TraceGrow);
+                        for (int k = 0; k < lines.Count; k++) js.Append(k == 0 ? "" : ",").Append(Flat(lines[k]));
+                        js.Append("]");
+                    }
+                    js.Append("}");
+                }
+        }
+        File.WriteAllText(file, js.Append("}};\n").ToString());
+    }
+
+    static string N(float v) { return ((int)Math.Round(v * 100)).ToString(); }
+
+    static string Flat(PointF[] points)
+    {
+        var text = new System.Text.StringBuilder("[");
+        for (int i = 0; i < points.Length; i++) text.Append(i == 0 ? "" : ",").Append(N(points[i].X)).Append(",").Append(N(points[i].Y));
+        return text.Append("]").ToString();
+    }
+
+    /// <summary>The light going around, on both backgrounds, large and at real size.</summary>
+    static void Trace(string file)
+    {
+        const int cell = 136;
+        string[] roles = { "Arrow", "Hand", "Wait", "SizeAll" };
+        Look look = Look.RainbowOf(Style.Gamer);
+        using (var bmp = new Bitmap(cell * 8, cell * roles.Length))
+        {
+            using (Graphics g = Graphics.FromImage(bmp))
+                for (int y = 0; y < roles.Length; y++)
+                    for (int x = 0; x < 8; x++)
+                    {
+                        using (var bg = new SolidBrush(x % 2 == 0 ? Color.White : Color.FromArgb(24, 26, 32))) g.FillRectangle(bg, x * cell, y * cell, cell, cell);
+                        using (Bitmap c = Renderer.Draw(roles[y], look, 96, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 4, y * cell + 4, 96, 96));
+                        using (Bitmap c = Renderer.Draw(roles[y], look, 32, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 102, y * cell + 102, 32, 32));
+                    }
+            bmp.Save(file);
         }
     }
 

@@ -7,6 +7,10 @@ animado). Un solo archivo de unos 150 KB: se abre, se elige y se instala.
 
 ![Los 17 cursores en varios colores](docs/cursores.png)
 
+En Gamer arcoíris, una luz recorre el borde y lo va dibujando:
+
+![La luz recorriendo el borde](docs/arcoiris-gamer.png)
+
 ## Usarlo
 
 1. Abre `CursoresGlow.exe`. No pide permisos de administrador.
@@ -50,6 +54,7 @@ programa en `dist\`. `tests\prueba-real.ps1` instala y desinstala de verdad, y c
 | `src/Look.cs` | Estilos y colores |
 | `src/Glyphs.cs` | La forma de cada uno de los 17 cursores |
 | `src/Renderer.cs` | Dibujo a cualquier tamaño, con brillo |
+| `src/Contour.cs` | El borde de cada cursor, por donde corre la luz del arcoíris gamer |
 | `src/CursorFile.cs` | Archivos `.cur` y `.ani` |
 | `src/Installer.cs` | Instalar, volver atrás y quitar |
 | `src/MainForm.cs`, `src/Controls.cs` | La ventana |

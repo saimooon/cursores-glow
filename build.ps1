@@ -15,8 +15,12 @@ Invoke-Checked $csc ($common + '/main:Tests' + '/out:build\pruebas.exe' + 'src\*
 Invoke-Checked .\build\pruebas.exe @()
 Invoke-Checked .\build\pruebas.exe @('icon', 'build\app.ico')
 Invoke-Checked .\build\pruebas.exe @('sheet', 'docs\cursores.png')
+Invoke-Checked .\build\pruebas.exe @('shapes', 'docs\glow-shapes.js')
+Invoke-Checked .\build\pruebas.exe @('trace', 'docs\arcoiris-gamer.png')
 Invoke-Checked .\build\pruebas.exe @('window', 'docs\ventana.png')
-Invoke-Checked $csc ($common + '/target:winexe' + '/win32icon:build\app.ico' + '/win32manifest:src\app.manifest' + '/out:dist\CursoresGlow.exe' + 'src\*.cs')
-$hash = (Get-FileHash dist\CursoresGlow.exe -Algorithm SHA256).Hash.ToLower()
-[IO.File]::WriteAllText("$PSScriptRoot\dist\CursoresGlow.exe.sha256", "$hash  CursoresGlow.exe`n")
-"dist\CursoresGlow.exe  $([math]::Round((Get-Item dist\CursoresGlow.exe).Length / 1KB)) KB  $hash"
+Invoke-Checked $csc ($common + '/target:winexe' + '/win32icon:build\app.ico' + '/win32manifest:src\app.manifest' + '/out:build\CursoresGlow.exe' + 'src\*.cs')
+$hash = (Get-FileHash build\CursoresGlow.exe -Algorithm SHA256).Hash.ToLower()
+[IO.File]::WriteAllText("$PSScriptRoot\build\CursoresGlow.exe.sha256", "$hash  CursoresGlow.exe`n")
+"build\CursoresGlow.exe  $([math]::Round((Get-Item build\CursoresGlow.exe).Length / 1KB)) KB  $hash"
+try { Copy-Item build\CursoresGlow.exe, build\CursoresGlow.exe.sha256 dist -Force }
+catch { 'AVISO: dist no se actualizó porque el programa está abierto. Ciérralo y vuelve a compilar.' }

@@ -30,7 +30,8 @@ namespace CursoresGlow
 
         public static Bitmap Draw(string role, Look look, int size, float phase)
         {
-            using (Glyph glyph = Glyph.For(role, look.Style)) return Draw(glyph, look, size, phase);
+            using (Glyph glyph = Glyph.For(role, look.Style))
+                return look.Traced ? DrawTraced(role, glyph, look, size, phase) : Draw(glyph, look, size, phase);
         }
 
         static Bitmap Draw(Glyph glyph, Look look, int size, float phase)
@@ -66,6 +67,72 @@ namespace CursoresGlow
             return result;
         }
 
+        /// <summary>Where the light runs: the middle of the gamer outline.</summary>
+        public static float TraceGrow { get { return Of(Style.Gamer).Outline / 2; } }
+
+        // The light that runs around the edge: how dim the edge is just ahead of it, and how it fades behind.
+        const float Dimmest = 0.3f, Fade = 1.1f, HeadLength = 0.12f;
+
+        /// <summary>A light draws the edge in every color, with the strongest glow where it is drawing.</summary>
+        static Bitmap DrawTraced(string role, Glyph glyph, Look look, int size, float phase)
+        {
+            Recipe r = Of(look.Style);
+            float unit = size / Space;
+            var result = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
+            using (var body = new LinearGradientBrush(new PointF(0, -1), new PointF(0, 33), r.Top, r.Bottom))
+            using (var facet = new SolidBrush(Color.FromArgb(46, 51, 72)))
+            using (var detail = new SolidBrush(Color.FromArgb(120, 128, 155)))
+            using (var rim = new SolidBrush(Color.FromArgb(14, 15, 24)))
+            using (var tail = new Bitmap(size, size, PixelFormat.Format32bppPArgb))
+            using (var head = new Bitmap(size, size, PixelFormat.Format32bppPArgb))
+            using (Graphics g = Canvas(result))
+            {
+                using (Graphics t = Canvas(tail)) Light(t, role, look, phase, 1.3f, false, 0);
+                using (Graphics h = Canvas(head)) Light(h, role, look, phase, 2.4f, false, 1);
+                Blur(tail, 1.6f * unit, 2f);
+                Blur(head, 2.4f * unit, 4.5f);
+                g.ResetTransform();
+                g.DrawImage(tail, new Rectangle(0, 0, size, size), 0, 0, size, size, GraphicsUnit.Pixel);
+                g.DrawImage(head, new Rectangle(0, 0, size, size), 0, 0, size, size, GraphicsUnit.Pixel);
+                g.ScaleTransform(unit, unit);
+
+                Silhouette(g, glyph, rim, r.Outline);
+                foreach (Part p in glyph.Parts) if (p.Kind == PartKind.Body) Fill(g, p, body, glyph.Angular);
+                foreach (Part p in glyph.Parts) if (p.Kind != PartKind.Body) Fill(g, p, p.Kind == PartKind.Facet ? facet : detail, glyph.Angular);
+                if (glyph.Spins) using (Brush accent = look.AccentBrush(0)) Spin(g, glyph, accent, 2 * phase);
+                Light(g, role, look, phase, 1.05f, true, 0);
+            }
+            return result;
+        }
+
+        /// <summary>Solid: the line itself. Otherwise the light it gives off, all of it or only near the head.</summary>
+        static void Light(Graphics g, string role, Look look, float phase, float width, bool solid, int onlyHead)
+        {
+            foreach (PointF[] line in Contour.Of(role, look.Style, TraceGrow))
+                for (int back = line.Length - 1; back >= 0; back--) // the head goes last, on top of everything
+                {
+                    int i = ((int)(phase * line.Length) - back + line.Length) % line.Length;
+                    float at = i / (float)line.Length, behind = phase - at;
+                    behind -= (float)Math.Floor(behind);
+                    float power = Dimmest + (1 - Dimmest) * (float)Math.Pow(1 - behind, Fade);
+                    float spark = Math.Max(0, 1 - behind / HeadLength);
+                    if (onlyHead == 1) { power = spark; if (spark == 0) continue; }
+                    Color c = Look.Hue(at);
+                    if (solid) c = Mix(Mix(Color.FromArgb(38, 41, 60), c, power), Color.White, 0.9f * spark);
+                    else c = Color.FromArgb((int)(255 * power), Mix(c, Color.White, 0.25f * spark));
+                    using (var pen = new Pen(c, width + (solid ? 0.8f * spark : 0)))
+                    {
+                        if (solid) pen.StartCap = pen.EndCap = LineCap.Round;
+                        g.DrawLine(pen, line[i], line[(i + 1) % line.Length]);
+                    }
+                }
+        }
+
+        static Color Mix(Color a, Color b, float t)
+        {
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
+
         static Graphics Canvas(Bitmap bmp)
         {
             Graphics g = Graphics.FromImage(bmp);
@@ -84,7 +151,7 @@ namespace CursoresGlow
             return pen;
         }
 
-        static void Silhouette(Graphics g, Glyph glyph, Brush brush, float grow)
+        internal static void Silhouette(Graphics g, Glyph glyph, Brush brush, float grow)
         {
             foreach (Part p in glyph.Parts)
             {

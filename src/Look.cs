@@ -45,6 +45,9 @@ namespace CursoresGlow
             ColorName = rainbow ? RainbowName : NameOf(Accent);
         }
 
+        /// <summary>The gamer rainbow is drawn around the edge by a moving light.</summary>
+        public bool Traced { get { return Rainbow && Style == Style.Gamer; } }
+
         public static Look RainbowOf(Style style) { return new Look(style, Color.White, true); }
 
         static string NameOf(Color c)
@@ -95,7 +98,7 @@ namespace CursoresGlow
             return brush;
         }
 
-        static Color Hue(float t)
+        public static Color Hue(float t)
         {
             float h = (t % 1f) * 6f, x = 1 - Math.Abs(h % 2 - 1), r = 0, g = 0, b = 0;
             if (h < 1) { r = 1; g = x; } else if (h < 2) { r = x; g = 1; } else if (h < 3) { g = 1; b = x; }
