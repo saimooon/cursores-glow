@@ -1,0 +1,43 @@
+name: Mac
+on:
+  push:
+    paths: [mac/**, docs/glow-shapes.js, .github/workflows/mac.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash mac/build.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac, path: build/mac/CursoresGlow.dmg*, if-no-files-found: ignore }
+      - run: tar -cf pruebas.tar build/mac/Pruebas.app
+      - uses: actions/upload-artifact@v4
+        with: { name: pruebas, path: pruebas.tar }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas-compilar, path: build/mac/capturas, if-no-files-found: ignore }
+  # The same file that is published, tried on each macOS and processor GitHub has.
+  probar:
+    needs: compilar
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15, macos-15-intel, macos-26, macos-26-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac, path: descarga }
+      - uses: actions/download-artifact@v4
+        with: { name: pruebas }
+      - run: tar -xf pruebas.tar && mkdir -p capturas
+      - run: build/mac/Pruebas.app/Contents/MacOS/Pruebas capturas
+      - run: bash mac/Tests/instalada.sh descarga/CursoresGlow.dmg capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "capturas-${{ matrix.os }}", path: capturas }
