@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   compilar:
-    runs-on: macos-15
+    runs-on: macos-15-intel # makes the same universal app; the arm64 ones are often busy
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
