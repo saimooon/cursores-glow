@@ -10,10 +10,10 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool DrawIconEx(IntPtr dc, int x, int y, IntPtr icon, int w, int h, uint step, IntPtr brush, uint flags);
 }
 '@
-$exe = "$PWD\dist\CursoresAColor.exe"
+$exe = "$PWD\dist\CursoresGlow.exe"
 $key = 'HKCU:\Control Panel\Cursors'
-$own = "$env:LOCALAPPDATA\CursoresAColor"
-if (Test-Path $own) { throw 'Ya tienes Cursores a Color instalado: esta prueba lo borraría.' }
+$own = "$env:LOCALAPPDATA\CursoresGlow"
+if (Test-Path $own) { throw 'Ya tienes Cursores Glow instalado: esta prueba lo borraría.' }
 
 function Get-State {
   foreach ($path in $key, "$key\Schemes") {

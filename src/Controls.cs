@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace CursoresAColor
+namespace CursoresGlow
 {
     static class Theme
     {
@@ -135,7 +135,7 @@ namespace CursoresAColor
         const int Columns = 6;
         static readonly string[] OnDark = { "Arrow", "Hand", "IBeam", "Wait", "SizeAll", "Crosshair" };
 
-        readonly string temp = Path.Combine(Path.GetTempPath(), "CursoresAColor-" + Guid.NewGuid().ToString("N"));
+        readonly string temp = Path.Combine(Path.GetTempPath(), "CursoresGlow-" + Guid.NewGuid().ToString("N"));
         readonly Dictionary<string, Bitmap> frames = new Dictionary<string, Bitmap>();
         readonly Dictionary<string, Cursor> cursors = new Dictionary<string, Cursor>();
         readonly HashSet<string> building = new HashSet<string>();

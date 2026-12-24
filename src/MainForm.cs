@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace CursoresAColor
+namespace CursoresGlow
 {
     public class MainForm : Form
     {
@@ -19,7 +19,7 @@ namespace CursoresAColor
         public MainForm(Installer installer)
         {
             this.installer = installer;
-            Text = "Cursores a Color";
+            Text = "Cursores Glow";
             BackColor = Theme.Back;
             ForeColor = Theme.Text;
             Font = new Font("Segoe UI", 9.75f);
@@ -30,7 +30,7 @@ namespace CursoresAColor
             ClientSize = new Size(Theme.Px(908), Theme.Px(548));
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (ArgumentException) { }
 
-            AddLabel("Cursores a Color", 24, 16, 520, 38, new Font("Segoe UI Semibold", 18f), Theme.Text);
+            AddLabel("Cursores Glow", 24, 16, 520, 38, new Font("Segoe UI Semibold", 18f), Theme.Text);
             AddLabel("Pasa el mouse por la muestra para probarlos antes de instalar.", 26, 54, 520, 24, Font, Theme.Muted);
             preview.Font = new Font("Segoe UI", 8.25f);
             Place(preview, 24, 88, 528, 436);

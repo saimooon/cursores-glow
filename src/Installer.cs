@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace CursoresAColor
+namespace CursoresGlow
 {
     /// <summary>
     /// Adds schemes for the current user only. It never writes to C:\Windows, never touches other schemes, and
@@ -13,8 +13,8 @@ namespace CursoresAColor
     /// </summary>
     public class Installer
     {
-        public const string SchemePrefix = "Cursores a Color - ";
-        const string Folder = "CursoresAColor";
+        public const string SchemePrefix = "Cursores Glow - ";
+        const string Folder = "CursoresGlow";
         const string SourceValue = "Scheme Source";
 
         readonly string cursorsKey, ownKey, root, rootInRegistry;

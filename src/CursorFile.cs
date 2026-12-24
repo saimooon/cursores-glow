@@ -6,7 +6,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace CursoresAColor
+namespace CursoresGlow
 {
     /// <summary>Writes .cur (still), .ani (animated) and .ico files.</summary>
     public static class CursorFile

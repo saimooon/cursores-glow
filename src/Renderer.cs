@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
-namespace CursoresAColor
+namespace CursoresGlow
 {
     /// <summary>Draws a glyph with a look at any size. Every size is drawn from the shape, never scaled.</summary>
     public static class Renderer
@@ -18,7 +18,7 @@ namespace CursoresAColor
             switch (style)
             {
                 case Style.Claro:
-                    return new Recipe { Outline = 1.35f, Hairline = 0.45f, Top = Color.White, Bottom = Color.FromArgb(236, 239, 245) };
+                    return new Recipe { Outline = 1.35f, Hairline = 0.45f, Sigma = 1.3f, Glow = 0.75f, Top = Color.White, Bottom = Color.FromArgb(236, 239, 245) };
                 case Style.Oscuro:
                     return new Recipe { Outline = 1.2f, Hairline = 0.3f, Sigma = 1.3f, Glow = 0.75f,
                         Top = Color.FromArgb(32, 35, 43), Bottom = Color.FromArgb(9, 10, 13) };

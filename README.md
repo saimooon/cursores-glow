@@ -1,4 +1,4 @@
-# Cursores a Color
+# Cursores Glow
 
 Cursores para Windows en **cualquier color** y tres estilos: **Claro**, **Oscuro** y **Gamer** (con neón y arcoíris
 animado). Un solo archivo de unos 150 KB: se abre, se elige y se instala.
@@ -9,7 +9,7 @@ animado). Un solo archivo de unos 150 KB: se abre, se elige y se instala.
 
 ## Usarlo
 
-1. Abre `CursoresAColor.exe`. No pide permisos de administrador.
+1. Abre `CursoresGlow.exe`. No pide permisos de administrador.
 2. Elige estilo y color: 15 listos, arcoíris animado o el que quieras con **+**.
 3. Pasa el mouse por la muestra para probarlos y aprieta **Instalar y usar**.
 
@@ -21,17 +21,17 @@ internet. Cada versión publica su huella SHA-256 para comprobar que el archivo 
 ## Qué toca y qué no
 
 - Solo cambia los cursores de tu usuario. No escribe en `C:\Windows` ni borra otros esquemas.
-- Los archivos quedan en `%LOCALAPPDATA%\CursoresAColor`, y cada combinación aparece en la lista de esquemas de Windows.
+- Los archivos quedan en `%LOCALAPPDATA%\CursoresGlow`, y cada combinación aparece en la lista de esquemas de Windows.
 - Antes de instalar guarda los cursores que tenías. **Volver a mis cursores de antes** los deja igual.
 - **Quitar todo lo instalado** borra los archivos y los esquemas que agregó.
 
 ## Desde la consola
 
 ```
-CursoresAColor.exe --instalar gamer arcoiris
-CursoresAColor.exe --instalar oscuro FF8800
-CursoresAColor.exe --restaurar
-CursoresAColor.exe --desinstalar
+CursoresGlow.exe --instalar gamer arcoiris
+CursoresGlow.exe --instalar oscuro FF8800
+CursoresGlow.exe --restaurar
+CursoresGlow.exe --desinstalar
 ```
 
 No muestra nada; responde con el código de salida: 0 listo, 1 error, 2 argumentos inválidos, 3 nada que restaurar.

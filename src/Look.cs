@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace CursoresAColor
+namespace CursoresGlow
 {
     public enum Style { Claro, Oscuro, Gamer }
 

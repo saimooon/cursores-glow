@@ -2,13 +2,13 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
-using CursoresAColor;
+using CursoresGlow;
 using Microsoft.Win32;
 
 /// <summary>Runs against a throwaway registry key and folder: the real cursors are never touched.</summary>
 static class Tests
 {
-    const string Key = @"Software\CursoresAColorPruebas";
+    const string Key = @"Software\CursoresGlowPruebas";
     static int failed;
 
     static void Check(bool ok, string what)
@@ -23,7 +23,7 @@ static class Tests
         if (args.Length == 2 && args[0] == "sheet") { Sheet(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "icon") { File.WriteAllBytes(args[1], CursorFile.Icon(Look.RainbowOf(Style.Gamer))); return 0; }
         if (args.Length == 2 && args[0] == "window") { Window(args[1]); return 0; }
-        string dir = Path.Combine(Path.GetTempPath(), "CursoresAColorPruebas-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), "CursoresGlowPruebas-" + Guid.NewGuid().ToString("N"));
         try { Files(dir); Names(); Registry_(dir); }
         finally
         {

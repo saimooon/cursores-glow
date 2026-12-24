@@ -2,13 +2,13 @@ using System;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Cursores a Color")]
-[assembly: AssemblyProduct("Cursores a Color")]
+[assembly: AssemblyTitle("Cursores Glow")]
+[assembly: AssemblyProduct("Cursores Glow")]
 [assembly: AssemblyDescription("Cursores de todos los colores para Windows")]
 [assembly: AssemblyCompany("Simón Andaur")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
-namespace CursoresAColor
+namespace CursoresGlow
 {
     static class Program
     {
