@@ -106,7 +106,9 @@ if options.first == "pulsar" { // clicks on the open window at the given points 
 }
 if options.first == "pantalla" {
     final class Zones: NSView {
-        let cursors: [NSCursor] = [.arrow, .pointingHand, .iBeam, .resizeLeftRight, .crosshair, .openHand]
+        // The last one is animated by Apple too: a control for how the capture shows animations.
+        let busy = NSCursor.perform(Selector(("busyButClickableCursor")))?.takeUnretainedValue() as? NSCursor
+        lazy var cursors: [NSCursor] = [.arrow, .pointingHand, .iBeam, .resizeLeftRight, .crosshair, .openHand, busy ?? .arrow]
         override func resetCursorRects() {
             for (i, c) in cursors.enumerated() { addCursorRect(NSRect(x: CGFloat(i) * 100, y: 0, width: 100, height: 200), cursor: c) }
         }
@@ -126,7 +128,7 @@ if options.first == "pantalla" {
     app.setActivationPolicy(.regular)
     app.finishLaunching()
     let top = NSScreen.main!.frame.height
-    let w = NSWindow(contentRect: NSRect(x: 200, y: top - 400, width: 600, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+    let w = NSWindow(contentRect: NSRect(x: 200, y: top - 400, width: 700, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
     w.contentView = Zones()
     w.level = .floating
     w.makeKeyAndOrderFront(nil)
@@ -137,7 +139,7 @@ if options.first == "pantalla" {
     }
     pump(1)
     print("control de eventos: \(CGPreflightPostEventAccess())")
-    for (i, name) in ["flecha", "mano", "texto", "ancho", "cruz", "mover"].enumerated() {
+    for (i, name) in ["flecha", "mano", "texto", "ancho", "cruz", "mover", "trabajando"].enumerated() {
         for step in 0..<6 {
             let p = CGPoint(x: 230 + CGFloat(i) * 100 + CGFloat(step) * 3, y: 300)
             CGWarpMouseCursorPosition(p)
@@ -146,7 +148,7 @@ if options.first == "pantalla" {
         }
         pump(0.3)
         let seen = NSCursor.currentSystem
-        print("\(name): en pantalla \(seen.map { "\($0.image.size) punta \($0.hotSpot)" } ?? "?")")
+        print("\(name): en pantalla \(seen.map { "\($0.image.size) punta \($0.hotSpot) imágenes \($0.image.representations.map { "\($0.pixelsWide)x\($0.pixelsHigh)" })" } ?? "?")")
         shoot(name)
     }
     exit(0)
