@@ -1,6 +1,6 @@
 # Política de firma de código (Code signing policy)
 
-**Estado:** la firma está en preparación. Las versiones publicadas hasta ahora **no están firmadas**; cada una trae su
+**Estado:** la postulación está en preparación. Las versiones publicadas hasta ahora **no están firmadas**; cada una trae su
 huella SHA-256. Esta política se aplicará a las versiones para Windows si SignPath Foundation acepta el proyecto. La
 versión para Mac queda fuera.
 

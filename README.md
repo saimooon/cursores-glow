@@ -120,7 +120,8 @@ quitarlos queden los de Apple.
 ## Code signing policy
 
 [Política de firma de código](docs/politica-de-firma.md) · [Política de privacidad](docs/privacidad.md). El programa no
-se conecta a internet ni recopila datos. Por ahora las versiones no están firmadas.
+se conecta a internet ni recopila datos. Por ahora las versiones **no están firmadas**: se prepara la postulación a
+[SignPath Foundation](https://signpath.org) para firmar la de Windows.
 
 ## Licencia
 
