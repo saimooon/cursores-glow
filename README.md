@@ -57,14 +57,15 @@ No muestra nada; responde con el código de salida: 0 listo, 1 error, 2 argument
    macOS 14 o anterior basta con clic derecho sobre la app y **Abrir**.
 3. Elige y aprieta **Instalar y usar**. **Volver al puntero de Apple** deja todo como venía.
 
-Sirve en los Mac con Apple Silicon y con Intel. Se prueba sola en macOS 15 y 26, en los dos procesadores; desde macOS 11
-debería funcionar, pero ahí no está probada.
+Sirve en los Mac con Apple Silicon y con Intel. Se prueba en macOS 15 y 26. **En macOS 12 todavía no está
+probada**; está hecha para funcionar desde macOS 11.
 
 - Apple no ofrece una forma oficial de cambiar los cursores de todo el sistema. La app usa las mismas funciones
   internas que [Mousecape](https://github.com/alexzielenski/Mousecape), así que una actualización de macOS podría
   dejarla sin efecto. No pide contraseña ni modifica archivos del sistema.
 - macOS olvida los cursores al cerrar sesión: un ayudante de la misma app los vuelve a poner al entrar
   (`~/Library/LaunchAgents/cl.simonandaur.cursoresglow.plist`). Se borra al volver al puntero de Apple.
+- Las capturas de pantalla de macOS que incluyen el puntero muestran repetidos los cursores animados. Es solo la captura.
 - Para quitarla: **Volver al puntero de Apple** y luego la app a la papelera.
 - Las señales de copiar y de enlace que aparecen al arrastrar archivos siguen siendo las de Apple. Algunos programas
   traen sus propios cursores, y esos no cambian.
@@ -115,6 +116,11 @@ quitarlos queden los de Apple.
 | `mac/Sources/CursorServer.swift` | Pone los cursores en macOS y devuelve los de Apple |
 | `mac/Sources/Installer.swift` | Recuerda la elección y la repone al iniciar sesión |
 | `mac/Sources/Window.swift` | La ventana |
+
+## Code signing policy
+
+[Política de firma de código](docs/politica-de-firma.md) · [Política de privacidad](docs/privacidad.md). El programa no
+se conecta a internet ni recopila datos. Por ahora las versiones no están firmadas.
 
 ## Licencia
 

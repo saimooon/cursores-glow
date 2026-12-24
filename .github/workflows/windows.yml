@@ -1,0 +1,16 @@
+name: Windows
+on:
+  push:
+    paths: [src/**, tests/**, build.ps1, .github/workflows/windows.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: powershell -ExecutionPolicy Bypass -File build.ps1
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: build/CursoresGlow.exe*, if-no-files-found: error }
