@@ -1,0 +1,179 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using CursoresAColor;
+using Microsoft.Win32;
+
+/// <summary>Runs against a throwaway registry key and folder: the real cursors are never touched.</summary>
+static class Tests
+{
+    const string Key = @"Software\CursoresAColorPruebas";
+    static int failed;
+
+    static void Check(bool ok, string what)
+    {
+        Console.WriteLine((ok ? "ok    " : "FALLA ") + what);
+        if (!ok) failed++;
+    }
+
+    [STAThread]
+    static int Main(string[] args)
+    {
+        if (args.Length == 2 && args[0] == "sheet") { Sheet(args[1]); return 0; }
+        if (args.Length == 2 && args[0] == "icon") { File.WriteAllBytes(args[1], CursorFile.Icon(Look.RainbowOf(Style.Gamer))); return 0; }
+        if (args.Length == 2 && args[0] == "window") { Window(args[1]); return 0; }
+        string dir = Path.Combine(Path.GetTempPath(), "CursoresAColorPruebas-" + Guid.NewGuid().ToString("N"));
+        try { Files(dir); Names(); Registry_(dir); }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(Key, false);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+        Console.WriteLine(failed == 0 ? "Todo bien" : failed + " fallas");
+        return failed == 0 ? 0 : 1;
+    }
+
+    static void Files(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        foreach (Style style in Enum.GetValues(typeof(Style)))
+            foreach (Look look in new[] { new Look(style, Color.Red), Look.RainbowOf(style) })
+            {
+                bool all = true;
+                foreach (Role role in Role.All)
+                {
+                    string file = Path.Combine(dir, CursorFile.FileName(role.Key, look));
+                    File.WriteAllBytes(file, CursorFile.Build(role.Key, look));
+                    IntPtr cursor = LoadCursorFromFile(file);
+                    IconInfo info;
+                    if (cursor == IntPtr.Zero || !GetIconInfo(cursor, out info) || info.IsIcon) { all = false; Console.WriteLine("  " + file); continue; }
+                    DeleteObject(info.Mask); DeleteObject(info.Color);
+                    // A second frame exists only when Windows really read it as an animation.
+                    uint rate, steps;
+                    if (CursorFile.Moves(role.Key, look) && (GetCursorFrameInfo(cursor, 0, 1, out rate, out steps) == IntPtr.Zero || steps != CursorFile.Frames))
+                    { all = false; Console.WriteLine("  animación " + file); }
+                    DestroyCursor(cursor);
+                    using (Bitmap bmp = Renderer.Draw(role.Key, look, 32, 0))
+                    {
+                        int solid = 0;
+                        for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) if (bmp.GetPixel(x, y).A > 200) solid++;
+                        if (solid < 20) { all = false; Console.WriteLine("  casi vacío " + file); }
+                    }
+                }
+                Check(all, "Windows abre los 17 cursores: " + look.SchemeName);
+            }
+    }
+
+    static void Names()
+    {
+        Check(Look.Parse("gamer", "indigo").ColorName == "Índigo", "color por nombre, sin tilde");
+        Check(Look.Parse("CLARO", "#12ab34").Slug == "claro-12ab34", "color hexadecimal");
+        Check(Look.Parse("oscuro", "arcoiris").Rainbow, "arcoíris");
+        Check(Look.Parse("nada", "rojo") == null && Look.Parse("claro", "../x") == null && Look.Parse("7", "rojo") == null, "rechaza lo desconocido");
+    }
+
+    static void Registry_(string dir)
+    {
+        string root = Path.Combine(dir, "raiz");
+        var installer = new Installer(Key + @"\Cursors", Key + @"\Propio", root, root, false);
+        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key + @"\Cursors"))
+        {
+            k.SetValue("", "Mi set");
+            k.SetValue("Arrow", @"%SystemRoot%\cursors\mio.cur", RegistryValueKind.ExpandString);
+            k.SetValue("Hand", @"C:\otro\mano.cur", RegistryValueKind.String);
+            k.SetValue("Scheme Source", 2, RegistryValueKind.DWord);
+            k.SetValue("CursorBaseSize", 48, RegistryValueKind.DWord);
+        }
+        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key + @"\Cursors\Schemes")) k.SetValue("Mi set", "a,b,c");
+        string before = Dump();
+
+        installer.Install(new Look(Style.Oscuro, Color.Lime));
+        installer.Install(new Look(Style.Gamer, Color.Red));
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + @"\Cursors"))
+        {
+            bool exist = true;
+            foreach (Role r in Role.All) exist &= File.Exists((string)k.GetValue(r.Key));
+            Check(exist, "cada cursor registrado existe en disco");
+            using (RegistryKey s = k.OpenSubKey("Schemes"))
+            {
+                Check(s.ValueCount == 3 && (string)s.GetValue("Mi set") == "a,b,c", "los esquemas ajenos siguen iguales");
+                Check(((string)s.GetValue(new Look(Style.Gamer, Color.Red).SchemeName)).Split(',').Length == 17, "el esquema lista 17 cursores");
+            }
+        }
+        Check(installer.InUse && installer.HasBackup, "detecta que están en uso");
+        installer.Uninstall();
+        Check(Dump() == before, "desinstalar deja el registro idéntico, incluso tras dos instalaciones");
+        Check(!Directory.Exists(root) && !installer.HasBackup, "desinstalar borra lo propio");
+
+        installer.Install(new Look(Style.Claro, Color.Blue));
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + @"\Cursors", true))
+            foreach (Role r in Role.All) k.SetValue(r.Key, @"C:\nuevo\" + r.Key + ".cur");
+        installer.Uninstall();
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + @"\Cursors"))
+            Check((string)k.GetValue("Arrow") == @"C:\nuevo\Arrow.cur", "si la persona eligió otros después, se respetan");
+    }
+
+    static string Dump()
+    {
+        var text = new System.Text.StringBuilder();
+        foreach (string path in new[] { @"\Cursors", @"\Cursors\Schemes" })
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + path))
+            {
+                string[] names = k.GetValueNames();
+                Array.Sort(names, StringComparer.Ordinal);
+                foreach (string n in names)
+                    text.AppendLine(path + "|" + n + "|" + k.GetValueKind(n) + "|" + k.GetValue(n, null, RegistryValueOptions.DoNotExpandEnvironmentNames));
+            }
+        return text.ToString();
+    }
+
+    /// <summary>Picture of the window, taken off screen.</summary>
+    static void Window(string file)
+    {
+        System.Windows.Forms.Application.EnableVisualStyles();
+        using (var form = new MainForm(new Installer(Key, Key, "x", "x", false)))
+        {
+            form.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+            form.Location = new Point(-5000, -5000);
+            form.ShowInTaskbar = false;
+            form.Show();
+            System.Windows.Forms.Application.DoEvents();
+            using (var bmp = new Bitmap(form.Width, form.Height))
+            {
+                form.DrawToBitmap(bmp, new Rectangle(Point.Empty, form.Size));
+                Point corner = form.PointToScreen(Point.Empty);
+                var client = new Rectangle(corner.X - form.Left, corner.Y - form.Top, form.ClientSize.Width, form.ClientSize.Height);
+                using (Bitmap inside = bmp.Clone(client, bmp.PixelFormat)) inside.Save(file);
+            }
+        }
+    }
+
+    /// <summary>One image with the three styles on light and dark backgrounds.</summary>
+    static void Sheet(string file)
+    {
+        const int cell = 72, size = 64;
+        var looks = new[] { Look.Parse("claro", "azul"), Look.Parse("oscuro", "azul"), Look.Parse("gamer", "azul"),
+            Look.Parse("claro", "amarillo"), Look.Parse("oscuro", "rojo"), Look.Parse("gamer", "verde"),
+            Look.RainbowOf(Style.Claro), Look.RainbowOf(Style.Oscuro), Look.RainbowOf(Style.Gamer), Look.Parse("claro", "negro"), Look.Parse("oscuro", "blanco"), Look.Parse("oscuro", "negro") };
+        using (var bmp = new Bitmap(cell * 17, cell * looks.Length))
+        {
+            using (Graphics g = Graphics.FromImage(bmp))
+                for (int y = 0; y < looks.Length; y++)
+                {
+                    using (var bg = new SolidBrush(y / 3 % 2 == 0 ? Color.White : Color.FromArgb(24, 26, 32))) g.FillRectangle(bg, 0, y * cell, bmp.Width, cell);
+                    for (int x = 0; x < 17; x++)
+                        using (Bitmap c = Renderer.Draw(Role.All[x].Key, looks[y], size, 0.1f)) g.DrawImage(c, new Rectangle(x * cell + 4, y * cell + 4, size, size));
+                }
+            bmp.Save(file);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct IconInfo { public bool IsIcon; public int X, Y; public IntPtr Mask, Color; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadCursorFromFile(string file);
+    [DllImport("user32.dll")] static extern bool GetIconInfo(IntPtr icon, out IconInfo info);
+    [DllImport("user32.dll")] static extern bool DestroyCursor(IntPtr cursor);
+    [DllImport("user32.dll")] static extern IntPtr GetCursorFrameInfo(IntPtr cursor, uint reserved, uint step, out uint rate, out uint steps);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr handle);
+}
