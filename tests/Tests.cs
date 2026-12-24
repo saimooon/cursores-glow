@@ -41,7 +41,7 @@ static class Tests
     {
         Directory.CreateDirectory(dir);
         foreach (Style style in Enum.GetValues(typeof(Style)))
-            foreach (Look look in new[] { new Look(style, Color.Red), Look.RainbowOf(style) })
+            foreach (Look look in new[] { new Look(style, Color.Red), Look.RainbowOf(style), Look.FlowOf(style) })
             {
                 bool all = true;
                 foreach (Role role in Role.All)
@@ -96,7 +96,7 @@ static class Tests
     {
         Check(Look.Parse("gamer", "indigo").ColorName == "Índigo", "color por nombre, sin tilde");
         Check(Look.Parse("CLARO", "#12ab34").Slug == "claro-12ab34", "color hexadecimal");
-        Check(Look.Parse("oscuro", "arcoiris").Rainbow, "arcoíris");
+        Check(Look.Parse("oscuro", "arcoiris").Rainbow && !Look.Parse("oscuro", "RGB 1").Flow && Look.Parse("claro", "rgb2").Flow, "RGB 1 y RGB 2");
         Check(Look.Parse("nada", "rojo") == null && Look.Parse("claro", "../x") == null && Look.Parse("7", "rojo") == null, "rechaza lo desconocido");
     }
 
@@ -234,16 +234,17 @@ static class Tests
     {
         const int cell = 136;
         string[] roles = { "Arrow", "Hand", "Wait", "SizeAll" };
-        Look look = Look.RainbowOf(Style.Gamer);
-        using (var bmp = new Bitmap(cell * 8, cell * roles.Length))
+        using (var bmp = new Bitmap(cell * 8, cell * roles.Length * 2))
         {
             using (Graphics g = Graphics.FromImage(bmp))
-                for (int y = 0; y < roles.Length; y++)
+                for (int y = 0; y < roles.Length * 2; y++)
                     for (int x = 0; x < 8; x++)
                     {
+                        Look look = y < roles.Length ? Look.RainbowOf(Style.Gamer) : Look.FlowOf(Style.Gamer);
+                        string role = roles[y % roles.Length];
                         using (var bg = new SolidBrush(x % 2 == 0 ? Color.White : Color.FromArgb(24, 26, 32))) g.FillRectangle(bg, x * cell, y * cell, cell, cell);
-                        using (Bitmap c = Renderer.Draw(roles[y], look, 96, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 4, y * cell + 4, 96, 96));
-                        using (Bitmap c = Renderer.Draw(roles[y], look, 32, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 102, y * cell + 102, 32, 32));
+                        using (Bitmap c = Renderer.Draw(role, look, 96, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 4, y * cell + 4, 96, 96));
+                        using (Bitmap c = Renderer.Draw(role, look, 32, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 102, y * cell + 102, 32, 32));
                     }
             bmp.Save(file);
         }

@@ -55,6 +55,7 @@ namespace CursoresGlow
             Place(colorPanel, 575, 190, 314, 156);
             foreach (Swatch s in Look.Swatches) AddColor(colorPanel, new ColorPick(ColorPick.Kind.Fixed, s.Name, s.Color));
             AddColor(colorPanel, new ColorPick(ColorPick.Kind.Rainbow, Look.RainbowName, Color.White));
+            AddColor(colorPanel, new ColorPick(ColorPick.Kind.Flow, Look.FlowName, Color.White));
             ColorPick custom = AddColor(colorPanel, new ColorPick(ColorPick.Kind.Custom, "Elegir otro color", Color.Empty));
             custom.Click += delegate { ChooseCustom(custom); };
 
@@ -93,6 +94,7 @@ namespace CursoresGlow
                 ColorPick c = colors.Find(delegate(ColorPick p) { return p.Checked; });
                 if (c == null) return null;
                 if (c.What == ColorPick.Kind.Rainbow) return Look.RainbowOf(style);
+                if (c.What == ColorPick.Kind.Flow) return Look.FlowOf(style);
                 return c.Value.IsEmpty ? null : new Look(style, c.Value);
             }
         }
@@ -103,7 +105,7 @@ namespace CursoresGlow
             if (look == null) return;
             colorName.Text = look.ColorName;
             preview.Look = look;
-            foreach (StylePick s in styles) s.Look = look.Rainbow ? Look.RainbowOf(s.Style) : new Look(s.Style, look.Accent);
+            foreach (StylePick s in styles) s.Look = look.Flow ? Look.FlowOf(s.Style) : look.Rainbow ? Look.RainbowOf(s.Style) : new Look(s.Style, look.Accent);
         }
 
         void ChooseCustom(ColorPick custom)

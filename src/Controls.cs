@@ -107,7 +107,7 @@ namespace CursoresGlow
 
     class ColorPick : Pick
     {
-        public enum Kind { Fixed, Rainbow, Custom }
+        public enum Kind { Fixed, Rainbow, Flow, Custom }
         public readonly Kind What;
         public Color Value { get; set; }
 
@@ -117,9 +117,9 @@ namespace CursoresGlow
         {
             float gap = Theme.Px(5);
             var dot = new RectangleF(gap, gap, Width - 2 * gap - 1, Height - 2 * gap - 1);
-            if (What == Kind.Rainbow)
+            if (What == Kind.Rainbow || What == Kind.Flow) // the second one shows its few neighboring colors, there and back
                 for (int i = 0; i < 60; i++)
-                    using (var b = new SolidBrush(FromHue(i * 6))) g.FillPie(b, dot.X, dot.Y, dot.Width, dot.Height, i * 6 - 90, 7);
+                    using (var b = new SolidBrush(FromHue(What == Kind.Rainbow ? i * 6 : 190 + 4 * Math.Min(i, 59 - i)))) g.FillPie(b, dot.X, dot.Y, dot.Width, dot.Height, i * 6 - 90, 7);
             else
                 using (var b = new SolidBrush(What == Kind.Custom && Value.IsEmpty ? Theme.Card : Value)) g.FillEllipse(b, dot);
             using (var pen = new Pen(Theme.Line, 1)) g.DrawEllipse(pen, dot);

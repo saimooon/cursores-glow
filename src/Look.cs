@@ -16,10 +16,10 @@ namespace CursoresGlow
         public Swatch(string name, int rgb) { Name = name; Color = Color.FromArgb(255, Color.FromArgb(rgb)); }
     }
 
-    /// <summary>A style plus an accent (one color, or the moving rainbow).</summary>
+    /// <summary>A style plus an accent: one color, or one of the two moving rainbows.</summary>
     public class Look
     {
-        public const string RainbowName = "Arcoíris";
+        public const string RainbowName = "RGB 1", FlowName = "RGB 2";
 
         public static readonly Swatch[] Swatches =
         {
@@ -33,22 +33,26 @@ namespace CursoresGlow
         public readonly Style Style;
         public readonly Color Accent;
         public readonly bool Rainbow;
+        /// <summary>The second rainbow: a few neighboring colors at a time, instead of all of them.</summary>
+        public readonly bool Flow;
         public readonly string ColorName;
 
-        public Look(Style style, Color accent) : this(style, accent, false) { }
+        public Look(Style style, Color accent) : this(style, accent, false, false) { }
 
-        Look(Style style, Color accent, bool rainbow)
+        Look(Style style, Color accent, bool rainbow, bool flow)
         {
             Style = style;
             Accent = Color.FromArgb(255, accent);
             Rainbow = rainbow;
-            ColorName = rainbow ? RainbowName : NameOf(Accent);
+            Flow = flow;
+            ColorName = flow ? FlowName : rainbow ? RainbowName : NameOf(Accent);
         }
 
-        /// <summary>The gamer rainbow is drawn around the edge by a moving light.</summary>
-        public bool Traced { get { return Rainbow && Style == Style.Gamer; } }
+        /// <summary>The first rainbow, in gamer, is drawn around the edge by a moving light.</summary>
+        public bool Traced { get { return Rainbow && !Flow && Style == Style.Gamer; } }
 
-        public static Look RainbowOf(Style style) { return new Look(style, Color.White, true); }
+        public static Look RainbowOf(Style style) { return new Look(style, Color.White, true, false); }
+        public static Look FlowOf(Style style) { return new Look(style, Color.White, true, true); }
 
         static string NameOf(Color c)
         {
@@ -56,12 +60,13 @@ namespace CursoresGlow
             return "#" + (c.ToArgb() & 0xFFFFFF).ToString("X6");
         }
 
-        /// <summary>Accepts a swatch name, "arcoiris" or a hex color. Null when it is none of them.</summary>
+        /// <summary>Accepts a swatch name, "rgb1" (or "arcoiris"), "rgb2" or a hex color. Null when it is none of them.</summary>
         public static Look Parse(string style, string color)
         {
             Style s;
             if (!Enum.TryParse(style, true, out s) || !Enum.IsDefined(typeof(Style), s)) return null;
-            if (Plain(color) == Plain(RainbowName)) return RainbowOf(s);
+            if (Plain(color) == Plain(RainbowName) || Plain(color) == "arcoiris") return RainbowOf(s);
+            if (Plain(color) == Plain(FlowName)) return FlowOf(s);
             foreach (Swatch w in Swatches) if (Plain(w.Name) == Plain(color)) return new Look(s, w.Color);
             string hex = color.TrimStart('#');
             if (!Regex.IsMatch(hex, "^[0-9a-fA-F]{6}$")) return null;
@@ -84,7 +89,8 @@ namespace CursoresGlow
         public Brush AccentBrush(float phase)
         {
             if (!Rainbow) return new SolidBrush(Accent);
-            var brush = new LinearGradientBrush(new PointF(0, 0), new PointF(20, 20), Color.Red, Color.Red);
+            float period = Flow ? 70 : 20;
+            var brush = new LinearGradientBrush(new PointF(0, 0), new PointF(period, period), Color.Red, Color.Red);
             const int steps = 12;
             var blend = new ColorBlend(steps + 1);
             for (int i = 0; i <= steps; i++)
@@ -94,7 +100,7 @@ namespace CursoresGlow
             }
             brush.InterpolationColors = blend;
             brush.WrapMode = WrapMode.Tile;
-            brush.TranslateTransform(20 * phase, 20 * phase);
+            brush.TranslateTransform(period * phase, period * phase);
             return brush;
         }
 

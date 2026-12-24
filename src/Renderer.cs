@@ -11,7 +11,7 @@ namespace CursoresGlow
     {
         public const float Space = 32f;
 
-        class Recipe { public float Outline, Hairline, Inner, Sigma, Glow; public Color Top, Bottom; }
+        class Recipe { public bool Neon; public float Outline, Hairline, Inner, Sigma, Glow; public Color Top, Bottom; }
 
         static Recipe Of(Style style)
         {
@@ -23,7 +23,7 @@ namespace CursoresGlow
                     return new Recipe { Outline = 1.2f, Hairline = 0.3f, Sigma = 1.3f, Glow = 0.75f,
                         Top = Color.FromArgb(32, 35, 43), Bottom = Color.FromArgb(9, 10, 13) };
                 default:
-                    return new Recipe { Outline = 0.85f, Sigma = 1.9f, Glow = 1.7f,
+                    return new Recipe { Neon = true, Outline = 0.95f, Sigma = 1.15f, Glow = 1.3f,
                         Top = Color.FromArgb(20, 22, 32), Bottom = Color.FromArgb(4, 5, 9) };
             }
         }
@@ -39,6 +39,7 @@ namespace CursoresGlow
             Recipe r = Of(look.Style);
             // A black accent on a dark body needs a white edge to exist at all on a dark background.
             if (look.Luminance < 0.15f && look.Style != Style.Claro) r.Hairline = 0.9f;
+            bool angular = glyph.Angular && !r.Neon; // neon bends, it has no spikes
             var result = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
             // Between a white body and a pale accent there is no contrast: a deep shade of the accent separates them.
             Color shade = look.Rainbow ? Color.FromArgb(38, 38, 52) : Mix(look.Accent, Color.FromArgb(8, 10, 16), 0.68f);
@@ -47,11 +48,11 @@ namespace CursoresGlow
             using (var body = new LinearGradientBrush(new PointF(0, -1), new PointF(0, 33), r.Top, r.Bottom))
             using (Graphics g = Canvas(result))
             {
-                if (r.Glow > 0)
+                foreach (PointF glow in r.Neon ? new[] { new PointF(2.5f, 0.95f), new PointF(r.Sigma, r.Glow) } : new[] { new PointF(r.Sigma, r.Glow) })
                     using (var halo = new Bitmap(size, size, PixelFormat.Format32bppPArgb))
                     {
-                        using (Graphics h = Canvas(halo)) Silhouette(h, glyph, accent, r.Outline);
-                        Blur(halo, r.Sigma * size / Space, r.Glow);
+                        using (Graphics h = Canvas(halo)) Silhouette(h, glyph, accent, r.Outline, angular);
+                        Blur(halo, glow.X * size / Space, glow.Y);
                         g.ResetTransform();
                         g.DrawImage(halo, new Rectangle(0, 0, size, size), 0, 0, size, size, GraphicsUnit.Pixel);
                         g.ScaleTransform(size / Space, size / Space);
@@ -60,12 +61,23 @@ namespace CursoresGlow
                 {
                     // Keeps a pale accent visible on white and a dark one visible on black.
                     Color edge = look.Luminance > 0.3f ? (r.Inner > 0 ? Color.FromArgb(225, shade) : Color.FromArgb(120, 0, 0, 0)) : Color.FromArgb(200, 255, 255, 255);
-                    using (var hairline = new SolidBrush(edge)) Silhouette(g, glyph, hairline, r.Outline + r.Hairline);
+                    using (var hairline = new SolidBrush(edge)) Silhouette(g, glyph, hairline, r.Outline + r.Hairline, angular);
                 }
-                Silhouette(g, glyph, accent, r.Outline);
+                Silhouette(g, glyph, accent, r.Outline, angular);
+                if (r.Neon && look.Luminance >= 0.15f)
+                {
+                    // A neon tube: lighter along the middle of the line.
+                    using (var core = new SolidBrush(Color.FromArgb(125, 255, 255, 255))) Silhouette(g, glyph, core, 0.68f, angular);
+                    Silhouette(g, glyph, accent, 0.27f, angular);
+                }
                 if (r.Inner > 0) Silhouette(g, glyph, deep, r.Inner);
                 foreach (Part p in glyph.Parts) if (p.Kind == PartKind.Body) Fill(g, p, body, glyph.Angular);
-                foreach (Part p in glyph.Parts) if (p.Kind != PartKind.Body) Fill(g, p, r.Inner > 0 ? deep : accent, glyph.Angular);
+                foreach (Part p in glyph.Parts)
+                {
+                    if (p.Kind == PartKind.Body || (r.Neon && p.Kind == PartKind.Facet)) continue; // neon goes on a plain body
+                    Fill(g, p, r.Inner > 0 ? deep : accent, glyph.Angular);
+                    if (r.Neon) using (var dim = new SolidBrush(Color.FromArgb(105, r.Top))) Fill(g, p, dim, glyph.Angular);
+                }
                 if (glyph.Spins && r.Inner > 0) Spin(g, glyph, deep, phase, 1.1f);
                 if (glyph.Spins) Spin(g, glyph, accent, phase, 0);
             }
@@ -73,7 +85,8 @@ namespace CursoresGlow
         }
 
         /// <summary>Where the light runs: the middle of the gamer outline.</summary>
-        public static float TraceGrow { get { return Of(Style.Gamer).Outline / 2; } }
+        public const float TraceGrow = TraceOutline / 2;
+        const float TraceOutline = 0.85f;
 
         // The light that runs around the edge: how dim the edge is just ahead of it, and how it fades behind.
         const float Dimmest = 0.3f, Fade = 1.1f, HeadLength = 0.12f;
@@ -101,7 +114,7 @@ namespace CursoresGlow
                 g.DrawImage(head, new Rectangle(0, 0, size, size), 0, 0, size, size, GraphicsUnit.Pixel);
                 g.ScaleTransform(unit, unit);
 
-                Silhouette(g, glyph, rim, r.Outline, false); // round, so no dark spike shows past the light
+                Silhouette(g, glyph, rim, TraceOutline, false); // round, so no dark spike shows past the light
                 foreach (Part p in glyph.Parts) if (p.Kind == PartKind.Body) Fill(g, p, body, glyph.Angular);
                 foreach (Part p in glyph.Parts) if (p.Kind != PartKind.Body) Fill(g, p, p.Kind == PartKind.Facet ? facet : detail, glyph.Angular);
                 if (glyph.Spins) using (Brush accent = look.AccentBrush(0)) Spin(g, glyph, accent, 2 * phase, 0);

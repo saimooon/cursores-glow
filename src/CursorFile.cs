@@ -11,9 +11,10 @@ namespace CursoresGlow
     /// <summary>Writes .cur (still), .ani (animated) and .ico files.</summary>
     public static class CursorFile
     {
-        /// <summary>One turn: 2.4 s for the light around the edge, 0.9 s for the rest.</summary>
-        public static int FramesOf(Look look) { return look.Traced ? 36 : 18; }
-        static int JiffiesPerFrame(Look look) { return look.Traced ? 4 : 3; } // 1/60 s each
+        /// <summary>One turn: 2.4 s for the light around the edge and for the second rainbow, 0.9 s for the rest.</summary>
+        public static int FramesOf(Look look) { return Slow(look) ? 36 : 18; }
+        static bool Slow(Look look) { return look.Traced || look.Flow; }
+        static int JiffiesPerFrame(Look look) { return Slow(look) ? 4 : 3; } // 1/60 s each
 
         public static bool Moves(string role, Look look)
         {

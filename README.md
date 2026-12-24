@@ -1,20 +1,21 @@
 # Cursores Glow
 
-Cursores para Windows en **cualquier color** y tres estilos: **Claro**, **Oscuro** y **Gamer** (con neón y arcoíris
-animado). Un solo archivo de unos 150 KB: se abre, se elige y se instala.
+Cursores para Windows en **cualquier color** y tres estilos: **Claro**, **Oscuro** y **Gamer** (neón). Además, dos
+RGB animados. Un solo archivo de unos 150 KB: se abre, se elige y se instala.
 
 ![Ventana del programa](docs/ventana.png)
 
 ![Los 17 cursores en varios colores](docs/cursores.png)
 
-En Gamer arcoíris, una luz recorre el borde y lo va dibujando:
+**RGB 1:** una luz recorre el borde y lo va dibujando (en Gamer). **RGB 2:** una línea de pocos colores vecinos que va
+pasando por todo el arcoíris.
 
-![La luz recorriendo el borde](docs/arcoiris-gamer.png)
+![RGB 1 arriba y RGB 2 abajo, cuadro a cuadro](docs/rgb.png)
 
 ## Usarlo
 
 1. Abre `CursoresGlow.exe`. No pide permisos de administrador.
-2. Elige estilo, color (15 listos, arcoíris animado o el que quieras con **+**) y tamaño, de ×1 a ×3.
+2. Elige estilo, color (15 listos, dos RGB animados o el que quieras con **+**) y tamaño, de ×1 a ×3.
 3. Pasa el mouse por la muestra para probarlos y aprieta **Instalar y usar**.
 
 Funciona en Windows 10 y 11, que ya traen lo necesario (.NET Framework 4).
@@ -33,7 +34,7 @@ internet. Cada versión publica su huella SHA-256 para comprobar que el archivo 
 ## Desde la consola
 
 ```
-CursoresGlow.exe --instalar gamer arcoiris
+CursoresGlow.exe --instalar gamer rgb2
 CursoresGlow.exe --instalar oscuro FF8800 1.75
 CursoresGlow.exe --restaurar
 CursoresGlow.exe --desinstalar
@@ -55,7 +56,7 @@ programa en `dist\`. `tests\prueba-real.ps1` instala y desinstala de verdad, y c
 | `src/Look.cs` | Estilos y colores |
 | `src/Glyphs.cs` | La forma de cada uno de los 17 cursores |
 | `src/Renderer.cs` | Dibujo a cualquier tamaño, con brillo |
-| `src/Contour.cs` | El borde de cada cursor, por donde corre la luz del arcoíris gamer |
+| `src/Contour.cs` | El borde de cada cursor, por donde corre la luz de RGB 1 |
 | `src/CursorFile.cs` | Archivos `.cur` y `.ani` |
 | `src/Installer.cs` | Instalar, volver atrás y quitar |
 | `src/MainForm.cs`, `src/Controls.cs` | La ventana |
