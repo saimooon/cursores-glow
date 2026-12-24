@@ -96,7 +96,7 @@ namespace CursoresGlow
                 g.DrawImage(head, new Rectangle(0, 0, size, size), 0, 0, size, size, GraphicsUnit.Pixel);
                 g.ScaleTransform(unit, unit);
 
-                Silhouette(g, glyph, rim, r.Outline);
+                Silhouette(g, glyph, rim, r.Outline, false); // round, so no dark spike shows past the light
                 foreach (Part p in glyph.Parts) if (p.Kind == PartKind.Body) Fill(g, p, body, glyph.Angular);
                 foreach (Part p in glyph.Parts) if (p.Kind != PartKind.Body) Fill(g, p, p.Kind == PartKind.Facet ? facet : detail, glyph.Angular);
                 if (glyph.Spins) using (Brush accent = look.AccentBrush(0)) Spin(g, glyph, accent, 2 * phase);
@@ -153,10 +153,15 @@ namespace CursoresGlow
 
         internal static void Silhouette(Graphics g, Glyph glyph, Brush brush, float grow)
         {
+            Silhouette(g, glyph, brush, grow, glyph.Angular);
+        }
+
+        static void Silhouette(Graphics g, Glyph glyph, Brush brush, float grow, bool angular)
+        {
             foreach (Part p in glyph.Parts)
             {
                 if (p.Kind != PartKind.Body) continue;
-                using (Pen pen = PenOf(brush, p.Width + 2 * grow, glyph.Angular)) g.DrawPath(pen, p.Path);
+                using (Pen pen = PenOf(brush, p.Width + 2 * grow, angular)) g.DrawPath(pen, p.Path);
                 if (p.Width == 0) g.FillPath(brush, p.Path);
             }
         }

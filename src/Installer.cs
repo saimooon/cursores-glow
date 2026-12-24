@@ -15,7 +15,7 @@ namespace CursoresGlow
     {
         public const string SchemePrefix = "Cursores Glow - ";
         const string Folder = "CursoresGlow";
-        const string SourceValue = "Scheme Source";
+        const string SourceValue = "Scheme Source", SizeValue = "CursorBaseSize", SizeSaved = "TamanoGuardado";
 
         readonly string cursorsKey, ownKey, root, rootInRegistry;
         readonly bool live;
@@ -62,17 +62,18 @@ namespace CursoresGlow
                 || path.StartsWith(root + @"\", StringComparison.OrdinalIgnoreCase);
         }
 
-        public void Install(Look look)
+        public void Install(Look look, float scale)
         {
             // Files first: the registry never points at something that is not there yet.
             string dir = Path.Combine(root, look.Slug);
             Directory.CreateDirectory(dir);
             Parallel.ForEach(Role.All, delegate(Role role)
             {
-                File.WriteAllBytes(Path.Combine(dir, CursorFile.FileName(role.Key, look)), CursorFile.Build(role.Key, look));
+                File.WriteAllBytes(Path.Combine(dir, CursorFile.FileName(role.Key, look)), CursorFile.Build(role.Key, look, scale));
             });
 
             if (!InUse) SaveBackup();
+            else SaveSize();
 
             var paths = new string[Role.All.Length];
             for (int i = 0; i < paths.Length; i++)
@@ -85,6 +86,7 @@ namespace CursoresGlow
                 for (int i = 0; i < paths.Length; i++) k.SetValue(Role.All[i].Key, paths[i], RegistryValueKind.ExpandString);
                 k.SetValue("", look.SchemeName, RegistryValueKind.String);
                 k.SetValue(SourceValue, 1, RegistryValueKind.DWord);
+                k.SetValue(SizeValue, PointerSize.Pixels(scale), RegistryValueKind.DWord);
             }
             Reload();
         }
@@ -102,12 +104,29 @@ namespace CursoresGlow
         {
             Registry.CurrentUser.DeleteSubKeyTree(BackupKey, false);
             using (RegistryKey from = Registry.CurrentUser.CreateSubKey(cursorsKey))
-            using (RegistryKey to = Registry.CurrentUser.CreateSubKey(BackupKey)) Copy(from, to);
+            using (RegistryKey to = Registry.CurrentUser.CreateSubKey(BackupKey)) Copy(from, to, BackedUp());
+            using (RegistryKey own = Registry.CurrentUser.CreateSubKey(ownKey)) own.DeleteValue(SizeSaved, false);
+            SaveSize();
         }
 
-        static void Copy(RegistryKey from, RegistryKey to)
+        /// <summary>
+        /// The pointer size, once, before we change it. It goes apart because versions up to 1.1 left it alone and
+        /// did not copy it: without this mark, going back must not touch it.
+        /// </summary>
+        void SaveSize()
         {
-            foreach (string name in BackedUp())
+            using (RegistryKey own = Registry.CurrentUser.CreateSubKey(ownKey))
+            {
+                if (own.GetValue(SizeSaved) != null) return;
+                using (RegistryKey from = Registry.CurrentUser.CreateSubKey(cursorsKey))
+                using (RegistryKey to = Registry.CurrentUser.CreateSubKey(BackupKey)) Copy(from, to, new[] { SizeValue });
+                own.SetValue(SizeSaved, 1, RegistryValueKind.DWord);
+            }
+        }
+
+        static void Copy(RegistryKey from, RegistryKey to, string[] names)
+        {
+            foreach (string name in names)
             {
                 object value = from.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
                 if (value == null) to.DeleteValue(name, false);
@@ -121,7 +140,12 @@ namespace CursoresGlow
             using (RegistryKey from = Registry.CurrentUser.OpenSubKey(BackupKey))
             {
                 if (from == null) return false;
-                using (RegistryKey to = Registry.CurrentUser.CreateSubKey(cursorsKey)) Copy(from, to);
+                using (RegistryKey to = Registry.CurrentUser.CreateSubKey(cursorsKey))
+                using (RegistryKey own = Registry.CurrentUser.CreateSubKey(ownKey))
+                {
+                    Copy(from, to, BackedUp());
+                    if (own.GetValue(SizeSaved) != null) Copy(from, to, new[] { SizeValue });
+                }
             }
             Reload();
             return true;
@@ -144,8 +168,15 @@ namespace CursoresGlow
         void Reload()
         {
             // Only "tell the other programs": with "save to the profile" (1) Windows reloads but answers false.
-            const uint setCursors = 0x57, sendChange = 2;
-            if (live && !SystemParametersInfo(setCursors, 0, IntPtr.Zero, sendChange)) throw new Win32Exception();
+            const uint setCursors = 0x57, setSize = 0x2029, sendChange = 2;
+            if (!live) return;
+            if (!SystemParametersInfo(setCursors, 0, IntPtr.Zero, sendChange)) throw new Win32Exception();
+            // What Windows Settings itself uses for the pointer size; it is not documented. Where it does not
+            // exist the size still applies at the next sign-in, so its answer is not an error.
+            int size;
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(cursorsKey))
+                size = k.GetValue(SizeValue) as int? ?? PointerSize.Base;
+            SystemParametersInfo(setSize, 0, new IntPtr(size), sendChange);
         }
 
         [DllImport("user32.dll", SetLastError = true)]

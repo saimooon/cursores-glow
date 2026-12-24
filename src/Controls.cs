@@ -85,6 +85,26 @@ namespace CursoresGlow
         }
     }
 
+    class SizePick : Pick
+    {
+        public readonly float Factor;
+
+        public SizePick(float scale) { Factor = scale; Text = PointerSize.Label(scale); AccessibleName = "Tamaño " + Text; }
+
+        protected override void Draw(Graphics g)
+        {
+            using (GraphicsPath p = Theme.Round(new RectangleF(1.5f, 1.5f, Width - 4, Height - 4), Theme.Px(7)))
+            using (var fill = new SolidBrush(Theme.Card))
+            using (var pen = new Pen(Checked ? Theme.Text : Theme.Line, Theme.Px(Checked || Focused ? 2 : 1)))
+            {
+                g.FillPath(fill, p);
+                g.DrawPath(pen, p);
+            }
+            TextRenderer.DrawText(g, Text, Font, ClientRectangle, Checked ? Theme.Text : Theme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+    }
+
     class ColorPick : Pick
     {
         public enum Kind { Fixed, Rainbow, Custom }
@@ -141,6 +161,7 @@ namespace CursoresGlow
         readonly HashSet<string> building = new HashSet<string>();
         readonly Timer timer = new Timer { Interval = 50 };
         Look look;
+        float scale = 1;
         int frame, turn;
         string over;
 
@@ -159,6 +180,9 @@ namespace CursoresGlow
             frame = (frame + 1) % CursorFile.FramesOf(look);
             Invalidate();
         }
+
+        /// <summary>Only for the cursor under the mouse and the strip at real size.</summary>
+        public float Factor { set { scale = value; if (look != null) Look = look; } }
 
         public Look Look
         {
@@ -223,6 +247,7 @@ namespace CursoresGlow
             if (look == null) return;
 
             int size = Theme.Px(48);
+            DrawRealSize(g);
             foreach (KeyValuePair<string, Rectangle> t in Tiles())
             {
                 bool dark = t.Value.Y >= DarkTop;
@@ -230,6 +255,21 @@ namespace CursoresGlow
                 TextRenderer.DrawText(g, LabelOf(t.Key), Font, new Rectangle(t.Value.X, t.Value.Bottom - Theme.Px(24), Tile, Theme.Px(20)),
                     dark ? Theme.Muted : Theme.Ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
             }
+        }
+
+        int RealTop { get { return DarkTop + Tile + Theme.Px(16 + 12); } }
+
+        /// <summary>The most used ones, as large as they will be on the screen.</summary>
+        void DrawRealSize(Graphics g)
+        {
+            var strip = new RectangleF(0, RealTop, Width - 1, Height - RealTop - 1);
+            using (GraphicsPath p = Theme.Round(strip, Theme.Px(14)))
+            using (var b = new SolidBrush(Theme.Card)) g.FillPath(b, p);
+            TextRenderer.DrawText(g, "Tamaño real", Font, new Rectangle(Theme.Px(16), RealTop, Theme.Px(90), (int)strip.Height), Theme.Muted,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            int side = Theme.Px(PointerSize.Base * scale), step = (Width - Theme.Px(120)) / 4;
+            for (int i = 0; i < 4; i++)
+                g.DrawImage(FrameOf(OnDark[i], side), new Rectangle(Theme.Px(108) + i * step + (step - side) / 2, RealTop + ((int)strip.Height - side) / 2, side, side));
         }
 
         static string LabelOf(string key)
@@ -241,7 +281,7 @@ namespace CursoresGlow
         Bitmap FrameOf(string role, int size)
         {
             int f = CursorFile.Moves(role, look) ? frame : 0;
-            string id = role + f;
+            string id = role + f + "/" + size;
             Bitmap b;
             if (!frames.TryGetValue(id, out b)) frames[id] = b = Renderer.Draw(role, look, size, f / (float)CursorFile.FramesOf(look));
             return b;
@@ -268,6 +308,7 @@ namespace CursoresGlow
 
             string role = over;
             Look wanted = look;
+            float size = scale;
             int mine = turn;
             Task.Factory.StartNew(delegate
             {
@@ -275,8 +316,8 @@ namespace CursoresGlow
                 try
                 {
                     Directory.CreateDirectory(temp);
-                    File.WriteAllBytes(file, CursorFile.Build(role, wanted));
-                    BeginInvoke((Action)delegate { Loaded(role, file, mine); });
+                    File.WriteAllBytes(file, CursorFile.Build(role, wanted, size));
+                    BeginInvoke((Action)delegate { Loaded(role, file, mine, size); });
                 }
                 catch (IOException) { }                  // no trial cursor: the drawing is still there
                 catch (UnauthorizedAccessException) { }
@@ -284,16 +325,18 @@ namespace CursoresGlow
             });
         }
 
-        void Loaded(string role, string file, int mine)
+        void Loaded(string role, string file, int mine, float size)
         {
             if (mine != turn) return;
-            IntPtr handle = LoadCursorFromFile(file);
+            const uint cursor = 2, fromFile = 0x10;
+            int side = Theme.Px(PointerSize.Base * size);
+            IntPtr handle = LoadImage(IntPtr.Zero, file, cursor, side, side, fromFile);
             if (handle == IntPtr.Zero) return;
             cursors[role] = new Cursor(handle);
             if (over == role) Cursor = cursors[role];
         }
 
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadCursorFromFile(string file);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr module, string file, uint type, int w, int h, uint flags);
         [DllImport("user32.dll")] static extern bool DestroyCursor(IntPtr cursor);
     }
 }

@@ -14,7 +14,7 @@ En Gamer arcoíris, una luz recorre el borde y lo va dibujando:
 ## Usarlo
 
 1. Abre `CursoresGlow.exe`. No pide permisos de administrador.
-2. Elige estilo y color: 15 listos, arcoíris animado o el que quieras con **+**.
+2. Elige estilo, color (15 listos, arcoíris animado o el que quieras con **+**) y tamaño, de ×1 a ×3.
 3. Pasa el mouse por la muestra para probarlos y aprieta **Instalar y usar**.
 
 Funciona en Windows 10 y 11, que ya traen lo necesario (.NET Framework 4).
@@ -26,14 +26,15 @@ internet. Cada versión publica su huella SHA-256 para comprobar que el archivo 
 
 - Solo cambia los cursores de tu usuario. No escribe en `C:\Windows` ni borra otros esquemas.
 - Los archivos quedan en `%LOCALAPPDATA%\CursoresGlow`, y cada combinación aparece en la lista de esquemas de Windows.
-- Antes de instalar guarda los cursores que tenías. **Volver a mis cursores de antes** los deja igual.
+- El tamaño es el del puntero de Windows, así que vale también para otros cursores hasta que vuelvas atrás.
+- Antes de instalar guarda los cursores y el tamaño que tenías. **Volver a mis cursores de antes** los deja igual.
 - **Quitar todo lo instalado** borra los archivos y los esquemas que agregó.
 
 ## Desde la consola
 
 ```
 CursoresGlow.exe --instalar gamer arcoiris
-CursoresGlow.exe --instalar oscuro FF8800
+CursoresGlow.exe --instalar oscuro FF8800 1.75
 CursoresGlow.exe --restaurar
 CursoresGlow.exe --desinstalar
 ```

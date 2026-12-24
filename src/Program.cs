@@ -13,7 +13,7 @@ namespace CursoresGlow
     static class Program
     {
         /// <summary>
-        /// No arguments: the window. Also --instalar ESTILO COLOR, --restaurar and --desinstalar, which show
+        /// No arguments: the window. Also --instalar ESTILO COLOR [TAMAÑO], --restaurar and --desinstalar, which show
         /// nothing and answer with the exit code (0 done, 1 error, 2 wrong arguments, 3 nothing to restore).
         /// </summary>
         [STAThread]
@@ -31,11 +31,12 @@ namespace CursoresGlow
             try
             {
                 var installer = new Installer();
-                if (args[0] == "--instalar" && args.Length == 3)
+                if (args[0] == "--instalar" && (args.Length == 3 || args.Length == 4))
                 {
                     Look look = Look.Parse(args[1], args[2]);
-                    if (look == null) return 2;
-                    installer.Install(look);
+                    float scale = args.Length == 4 ? PointerSize.Parse(args[3]) : 1;
+                    if (look == null || scale == 0) return 2;
+                    installer.Install(look, scale);
                     return 0;
                 }
                 if (args[0] == "--restaurar" && args.Length == 1) return installer.Restore() ? 0 : 3;

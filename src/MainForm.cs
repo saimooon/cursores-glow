@@ -11,6 +11,7 @@ namespace CursoresGlow
         readonly Installer installer;
         readonly Preview preview = new Preview();
         readonly List<StylePick> styles = new List<StylePick>();
+        readonly List<SizePick> sizes = new List<SizePick>();
         readonly List<ColorPick> colors = new List<ColorPick>();
         readonly Label colorName, status;
         readonly Button install, restore, remove;
@@ -27,13 +28,13 @@ namespace CursoresGlow
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.None;
-            ClientSize = new Size(Theme.Px(908), Theme.Px(548));
+            ClientSize = new Size(Theme.Px(908), Theme.Px(660));
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (ArgumentException) { }
 
             AddLabel("Cursores Glow", 24, 16, 520, 38, new Font("Segoe UI Semibold", 18f), Theme.Text);
             AddLabel("Pasa el mouse por la muestra para probarlos antes de instalar.", 26, 54, 520, 24, Font, Theme.Muted);
             preview.Font = new Font("Segoe UI", 8.25f);
-            Place(preview, 24, 88, 528, 436);
+            Place(preview, 24, 88, 528, 548);
 
             AddLabel("Estilo", 580, 24, 300, 22, new Font("Segoe UI Semibold", 10.5f), Theme.Text);
             var stylePanel = new Panel();
@@ -57,15 +58,27 @@ namespace CursoresGlow
             ColorPick custom = AddColor(colorPanel, new ColorPick(ColorPick.Kind.Custom, "Elegir otro color", Color.Empty));
             custom.Click += delegate { ChooseCustom(custom); };
 
-            install = AddButton("Instalar y usar", 580, 362, 304, 46, true);
+            AddLabel("Tamaño", 580, 360, 300, 22, new Font("Segoe UI Semibold", 10.5f), Theme.Text);
+            var sizePanel = new Panel();
+            Place(sizePanel, 578, 386, 310, 40);
+            foreach (float scale in PointerSize.Scales)
+            {
+                var pick = new SizePick(scale) { Checked = scale == 1 };
+                pick.SetBounds(Theme.Px(sizes.Count * 52), 0, Theme.Px(48), Theme.Px(38));
+                pick.CheckedChanged += delegate { if (pick.Checked) preview.Factor = pick.Factor; };
+                sizes.Add(pick);
+                sizePanel.Controls.Add(pick);
+            }
+
+            install = AddButton("Instalar y usar", 580, 446, 304, 46, true);
             install.Font = new Font("Segoe UI Semibold", 11.5f);
             install.Click += delegate { Install(); };
-            restore = AddButton("Volver a mis cursores de antes", 580, 416, 304, 36, false);
+            restore = AddButton("Volver a mis cursores de antes", 580, 502, 304, 36, false);
             restore.Click += delegate { Do(delegate { installer.Restore(); }, "Listo: volvieron tus cursores de antes."); };
-            remove = AddButton("Quitar todo lo instalado", 580, 458, 304, 30, false);
+            remove = AddButton("Quitar todo lo instalado", 580, 546, 304, 30, false);
             remove.FlatAppearance.BorderSize = 0;
             remove.Click += delegate { Remove(); };
-            status = AddLabel("Solo cambia tu usuario. Los cursores que ya tienes no se borran.", 580, 492, 304, 40, new Font("Segoe UI", 9f), Theme.Muted);
+            status = AddLabel("Solo cambia tu usuario. Los cursores que ya tienes no se borran.", 580, 588, 304, 48, new Font("Segoe UI", 9f), Theme.Muted);
 
             colors[8].Checked = true;
             Refresh_();
@@ -108,7 +121,9 @@ namespace CursoresGlow
         {
             Look look = Current;
             if (look == null) return;
-            Do(delegate { installer.Install(look); }, "Listo: ya estás usando " + look.Style + " " + look.ColorName + ".");
+            float scale = sizes.Find(delegate(SizePick s) { return s.Checked; }).Factor;
+            Do(delegate { installer.Install(look, scale); },
+                "Listo: ya estás usando " + look.Style + " " + look.ColorName + " en " + PointerSize.Label(scale) + ".");
         }
 
         void Remove()

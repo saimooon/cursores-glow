@@ -26,7 +26,7 @@ static class Tests
         if (args.Length == 2 && args[0] == "shapes") { Shapes(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "window") { Window(args[1]); return 0; }
         string dir = Path.Combine(Path.GetTempPath(), "CursoresGlowPruebas-" + Guid.NewGuid().ToString("N"));
-        try { Files(dir); Names(); Registry_(dir); }
+        try { Files(dir); Sizes(dir); Names(); Registry_(dir); }
         finally
         {
             Registry.CurrentUser.DeleteSubKeyTree(Key, false);
@@ -46,7 +46,7 @@ static class Tests
                 foreach (Role role in Role.All)
                 {
                     string file = Path.Combine(dir, CursorFile.FileName(role.Key, look));
-                    File.WriteAllBytes(file, CursorFile.Build(role.Key, look));
+                    File.WriteAllBytes(file, CursorFile.Build(role.Key, look, 1));
                     IntPtr cursor = LoadCursorFromFile(file);
                     IconInfo info;
                     if (cursor == IntPtr.Zero || !GetIconInfo(cursor, out info) || info.IsIcon) { all = false; Console.WriteLine("  " + file); continue; }
@@ -65,6 +65,30 @@ static class Tests
                 }
                 Check(all, "Windows abre los 17 cursores: " + look.SchemeName);
             }
+    }
+
+    static void Sizes(string dir)
+    {
+        foreach (float scale in PointerSize.Scales)
+        {
+            bool all = true;
+            foreach (string role in new[] { "Arrow", "Wait" })
+            {
+                var look = new Look(Style.Gamer, Color.Red);
+                int side = PointerSize.Pixels(scale);
+                string file = Path.Combine(dir, CursorFile.FileName(role, look));
+                File.WriteAllBytes(file, CursorFile.Build(role, look, scale));
+                IntPtr cursor = LoadImage(IntPtr.Zero, file, 2, side, side, 0x10);
+                IconInfo info;
+                if (cursor == IntPtr.Zero || !GetIconInfo(cursor, out info)) { all = false; continue; }
+                using (Bitmap b = Image.FromHbitmap(info.Color)) all &= b.Width == side;
+                int hot = role == "Arrow" ? 4 : 16;
+                all &= Math.Abs(info.X - hot * scale) <= 1;
+                DeleteObject(info.Mask); DeleteObject(info.Color); DestroyCursor(cursor);
+            }
+            Check(all, "tamaño " + PointerSize.Label(scale) + ": medida y punta correctas");
+        }
+        Check(PointerSize.Parse("1,75") == 1.75f && PointerSize.Parse("2.5") == 2.5f && PointerSize.Parse("9") == 0 && PointerSize.Parse("x") == 0, "tamaño por texto");
     }
 
     static void Names()
@@ -90,12 +114,13 @@ static class Tests
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key + @"\Cursors\Schemes")) k.SetValue("Mi set", "a,b,c");
         string before = Dump();
 
-        installer.Install(new Look(Style.Oscuro, Color.Lime));
-        installer.Install(new Look(Style.Gamer, Color.Red));
+        installer.Install(new Look(Style.Oscuro, Color.Lime), 1);
+        installer.Install(new Look(Style.Gamer, Color.Red), 1.75f);
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + @"\Cursors"))
         {
             bool exist = true;
             foreach (Role r in Role.All) exist &= File.Exists((string)k.GetValue(r.Key));
+            Check((int)k.GetValue("CursorBaseSize") == 56, "guarda el tamaño elegido");
             Check(exist, "cada cursor registrado existe en disco");
             using (RegistryKey s = k.OpenSubKey("Schemes"))
             {
@@ -108,7 +133,17 @@ static class Tests
         Check(Dump() == before, "desinstalar deja el registro idéntico, incluso tras dos instalaciones");
         Check(!Directory.Exists(root) && !installer.HasBackup, "desinstalar borra lo propio");
 
-        installer.Install(new Look(Style.Claro, Color.Blue));
+        // Someone who installed 1.1, which did not keep the size, and then this version
+        installer.Install(new Look(Style.Claro, Color.Red), 1);
+        using (RegistryKey own = Registry.CurrentUser.OpenSubKey(Key + @"\Propio", true)) own.DeleteValue("TamanoGuardado");
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + @"\Propio\Anterior", true)) k.DeleteValue("CursorBaseSize");
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + @"\Cursors", true)) k.SetValue("CursorBaseSize", 48, RegistryValueKind.DWord);
+        installer.Install(new Look(Style.Claro, Color.Red), 3);
+        installer.Install(new Look(Style.Claro, Color.Red), 2);
+        installer.Uninstall();
+        Check(Dump() == before, "actualizar desde 1.1 también recupera el tamaño de antes");
+
+        installer.Install(new Look(Style.Claro, Color.Blue), 1);
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key + @"\Cursors", true))
             foreach (Role r in Role.All) k.SetValue(r.Key, @"C:\nuevo\" + r.Key + ".cur");
         installer.Uninstall();
@@ -235,6 +270,7 @@ static class Tests
 
     [StructLayout(LayoutKind.Sequential)]
     struct IconInfo { public bool IsIcon; public int X, Y; public IntPtr Mask, Color; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr module, string file, uint type, int w, int h, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadCursorFromFile(string file);
     [DllImport("user32.dll")] static extern bool GetIconInfo(IntPtr icon, out IconInfo info);
     [DllImport("user32.dll")] static extern bool DestroyCursor(IntPtr cursor);

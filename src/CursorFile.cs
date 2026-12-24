@@ -14,9 +14,6 @@ namespace CursoresGlow
         /// <summary>One turn: 2.4 s for the light around the edge, 0.9 s for the rest.</summary>
         public static int FramesOf(Look look) { return look.Traced ? 36 : 18; }
         static int JiffiesPerFrame(Look look) { return look.Traced ? 4 : 3; } // 1/60 s each
-        static readonly int[] StillSizes = { 32, 48, 64, 96, 128 };
-        static readonly int[] MovingSizes = { 32, 48, 64, 96 };
-        static readonly int[] TracedSizes = { 32, 48, 64 }; // twice the frames: keeps the set near 20 MB
 
         public static bool Moves(string role, Look look)
         {
@@ -28,9 +25,9 @@ namespace CursoresGlow
             return role.ToLowerInvariant() + (Moves(role, look) ? ".ani" : ".cur");
         }
 
-        public static byte[] Build(string role, Look look)
+        public static byte[] Build(string role, Look look, float scale)
         {
-            return Moves(role, look) ? Animated(role, look) : Still(role, look, StillSizes, 0, 2);
+            return Moves(role, look) ? Animated(role, look, PointerSize.Moving(scale)) : Still(role, look, PointerSize.Still(scale), 0, 2);
         }
 
         public static byte[] Icon(Look look)
@@ -92,14 +89,14 @@ namespace CursoresGlow
             return stream.ToArray();
         }
 
-        static byte[] Animated(string role, Look look)
+        static byte[] Animated(string role, Look look, int[] sizes)
         {
             int count = FramesOf(look);
             var frames = new MemoryStream();
             var f = new BinaryWriter(frames);
             f.Write(Encoding.ASCII.GetBytes("fram"));
             for (int i = 0; i < count; i++)
-                Chunk(f, "icon", Still(role, look, look.Traced ? TracedSizes : MovingSizes, i / (float)count, 2));
+                Chunk(f, "icon", Still(role, look, sizes, i / (float)count, 2));
 
             var header = new MemoryStream();
             var h = new BinaryWriter(header);
