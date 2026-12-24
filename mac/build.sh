@@ -32,9 +32,16 @@ cp docs/glow-shapes.js LICENSE "$APP/Contents/Resources/"
 iconutil -c icns -o "$APP/Contents/Resources/icono.icns" "$OUT/icono.iconset"
 sed "s/@VERSION@/$VERSION/" mac/Info.plist > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
+# El ayudante que repone los cursores al iniciar sesión: el mismo programa con otra identidad.
+HELPER="$APP/Contents/Helpers/Ayudante.app"
+mkdir -p "$HELPER/Contents/MacOS" "$HELPER/Contents/Resources"
+cp "$APP/Contents/MacOS/CursoresGlow" "$HELPER/Contents/MacOS/"
+cp docs/glow-shapes.js "$APP/Contents/Resources/icono.icns" "$HELPER/Contents/Resources/"
+sed 's/cl.simonandaur.cursoresglow/cl.simonandaur.cursoresglow.ayudante/' "$APP/Contents/Info.plist" > "$HELPER/Contents/Info.plist"
 # Firma local: sin cuenta de desarrollador de Apple no hay otra. Los Mac con Apple Silicon exigen al menos esta.
+codesign --force --sign - "$HELPER"
 codesign --force --sign - "$APP"
-codesign --verify --strict "$APP"
+codesign --verify --deep --strict "$APP"
 
 mkdir "$OUT/disco"
 cp -R "$APP" "$OUT/disco/"

@@ -1,16 +1,18 @@
 import AppKit
 
 /// Remembers the choice and keeps it on: macOS forgets the cursors on logging out and sometimes on changing screens,
-/// so a small agent of this same program puts them back.
+/// so a helper puts them back. It is a copy of this program inside it with its own identity: with the same one, macOS
+/// would take the app as already open and never show the window.
 enum Installer {
     private static let label = "cl.simonandaur.cursoresglow"
     private static var plist: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")
     }
+    private static let store = Bundle.main.bundleIdentifier == label ? UserDefaults.standard : UserDefaults(suiteName: label)!
     private static var domain: String { "gui/\(getuid())" }
 
     static var saved: (look: Look, scale: CGFloat)? {
-        let d = UserDefaults.standard
+        let d = store
         guard let s = d.string(forKey: "estilo"), let c = d.string(forKey: "color"), let look = Look.parse(s, c) else { return nil }
         return (look, PointerSize.parse(d.string(forKey: "tamano") ?? "1") ?? 1)
     }
@@ -23,7 +25,7 @@ enum Installer {
 
     static func install(_ look: Look, _ scale: CGFloat) throws {
         try CursorServer.apply(look, scale)
-        let d = UserDefaults.standard
+        let d = store
         d.set(look.style.rawValue, forKey: "estilo")
         d.set(look.code, forKey: "color")
         d.set(String(format: "%g", Double(scale)), forKey: "tamano")
@@ -34,13 +36,14 @@ enum Installer {
     static func uninstall() {
         launchctl("bootout", "\(domain)/\(label)")
         try? FileManager.default.removeItem(at: plist)
-        for key in ["estilo", "color", "tamano"] { UserDefaults.standard.removeObject(forKey: key) }
-        UserDefaults.standard.synchronize()
+        for key in ["estilo", "color", "tamano"] { store.removeObject(forKey: key) }
+        store.synchronize()
         CursorServer.restore()
     }
 
     private static func startAgent() throws {
-        let content: [String: Any] = ["Label": label, "ProgramArguments": [Bundle.main.executablePath!, "--agente"], "RunAtLoad": true, "LimitLoadToSessionType": "Aqua"]
+        let helper = Bundle.main.bundlePath + "/Contents/Helpers/Ayudante.app/Contents/MacOS/CursoresGlow"
+        let content: [String: Any] = ["Label": label, "ProgramArguments": [helper, "--agente"], "RunAtLoad": true, "LimitLoadToSessionType": "Aqua"]
         let data = try PropertyListSerialization.data(fromPropertyList: content, format: .xml, options: 0)
         let same = (try? Data(contentsOf: plist)) == data
         if same && launchctl("kickstart", "-k", "\(domain)/\(label)") == 0 { return }
@@ -88,7 +91,7 @@ enum Installer {
     private static func reapply(after seconds: Double) {
         pending?.cancel()
         let work = DispatchWorkItem {
-            UserDefaults.standard.synchronize()
+            store.synchronize()
             if let s = saved { try? CursorServer.apply(s.look, s.scale) }
         }
         pending = work

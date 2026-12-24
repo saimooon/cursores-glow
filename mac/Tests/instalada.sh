@@ -13,7 +13,7 @@ hdiutil attach -quiet -nobrowse -readonly "$DMG" -mountpoint build/mac/montado
 ls -l build/mac/montado
 ditto "build/mac/montado/Cursores Glow.app" "/Applications/Cursores Glow.app"
 hdiutil detach build/mac/montado
-codesign --verify --strict "/Applications/Cursores Glow.app"
+codesign --verify --deep --strict "/Applications/Cursores Glow.app"
 lipo -archs "$E"
 
 "$E" --instalar nada rojo && exit 1 || [ $? = 2 ]
@@ -38,8 +38,14 @@ echo "--- cambiar de estilo con el agente andando"
 echo "--- la ventana"
 open "/Applications/Cursores Glow.app"; sleep 6
 pgrep -fl CursoresGlow
+"$P" pulsar 836,90 702,307 732,459; sleep 5    # Gamer, Negro, Instalar
 screencapture -C -x "$SHOTS/pantalla-ventana.png" || true
-osascript -e 'quit app "Cursores Glow"' || true
+"$P" puestos gamer negro 1.75
+"$P" pulsar 732,510; sleep 5                   # Volver al puntero de Apple
+"$P" originales
+[ ! -e "$AGENT" ]
+osascript -e 'quit app "Cursores Glow"'
+"$E" --instalar claro verde
 
 echo "--- quitar"
 "$E" --desinstalar; sleep 2

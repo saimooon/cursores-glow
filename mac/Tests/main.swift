@@ -86,6 +86,24 @@ if options.first == "originales" {
     exit(ours.isEmpty ? 0 : 1)
 }
 
+if options.first == "pulsar" { // clicks on the open window at the given points of its content
+    let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+    let ours = all.compactMap { w -> CGRect? in
+        guard let owner = w[kCGWindowOwnerName as String] as? String, owner.contains("Cursores"), let b = w[kCGWindowBounds as String] else { return nil }
+        return CGRect(dictionaryRepresentation: b as! CFDictionary)
+    }.filter { $0.width == 908 }
+    guard let r = ours.first else { print("la ventana NO está abierta"); exit(1) }
+    print("ventana abierta en \(r)")
+    for point in options.dropFirst() {
+        let v = point.split(separator: ",").map { CGFloat(Double($0)!) }, p = CGPoint(x: r.minX + v[0], y: r.maxY - 610 + v[1])
+        for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap)
+            usleep(150_000)
+        }
+        usleep(400_000)
+    }
+    exit(0)
+}
 if options.first == "pantalla" {
     final class Zones: NSView {
         let cursors: [NSCursor] = [.arrow, .pointingHand, .iBeam, .resizeLeftRight, .crosshair, .openHand]
