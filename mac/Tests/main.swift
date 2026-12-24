@@ -1,7 +1,8 @@
 import AppKit
 
 // Pruebas [CARPETA]: draws, installs in the real window server, reads back and restores. Leaves images in CARPETA.
-// Pruebas icono CARPETA.iconset | puestos ESTILO COLOR TAMAÑO | originales
+// Pruebas icono CARPETA.iconset | puestos ESTILO COLOR TAMAÑO | sacar | originales
+// Pruebas pantalla CARPETA NOMBRE: what is really on the screen, with a window that asks for three cursors
 setvbuf(stdout, nil, _IONBF, 0)
 var failed = 0
 func check(_ ok: Bool, _ what: String) { print((ok ? "ok     " : "FALLA  ") + what); if !ok { failed += 1 } }
@@ -78,10 +79,59 @@ if options.first == "puestos" {
     print(bad.isEmpty ? "puestos" : "NO puestos (\(bad.count))")
     exit(bad.isEmpty ? 0 : 1)
 }
+if options.first == "sacar" { CursorServer.restore(); exit(0) }
 if options.first == "originales" {
     let ours = CursorServer.names.filter { CursorServer.exists("cl.simonandaur.cursoresglow." + $0.name) }
     print(ours.isEmpty ? "originales" : "quedan \(ours.count) respaldos")
     exit(ours.isEmpty ? 0 : 1)
+}
+
+if options.first == "pantalla" {
+    final class Zones: NSView {
+        let cursors: [NSCursor] = [.arrow, .pointingHand, .iBeam, .resizeLeftRight, .crosshair, .openHand]
+        override func resetCursorRects() {
+            for (i, c) in cursors.enumerated() { addCursorRect(NSRect(x: CGFloat(i) * 100, y: 0, width: 100, height: 200), cursor: c) }
+        }
+        override func draw(_ r: NSRect) { NSColor(white: 0.55, alpha: 1).setFill(); r.fill() }
+    }
+    let shots = options[1] + "/" + options[2]
+    func shoot(_ name: String) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        p.arguments = ["-C", "-x", "\(shots)-\(name).png"]
+        try? p.run()
+        p.waitUntilExit()
+    }
+    func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    shoot("sin-mover")
+    let app = NSApplication.shared
+    app.setActivationPolicy(.regular)
+    app.finishLaunching()
+    let top = NSScreen.main!.frame.height
+    let w = NSWindow(contentRect: NSRect(x: 200, y: top - 400, width: 600, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+    w.contentView = Zones()
+    w.level = .floating
+    w.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    func pump(_ s: Double) {
+        let end = Date().addingTimeInterval(s)
+        while Date() < end { if let e = app.nextEvent(matching: .any, until: Date().addingTimeInterval(0.05), inMode: .default, dequeue: true) { app.sendEvent(e) } }
+    }
+    pump(1)
+    print("control de eventos: \(CGPreflightPostEventAccess())")
+    for (i, name) in ["flecha", "mano", "texto", "ancho", "cruz", "mover"].enumerated() {
+        for step in 0..<6 {
+            let p = CGPoint(x: 230 + CGFloat(i) * 100 + CGFloat(step) * 3, y: 300)
+            CGWarpMouseCursorPosition(p)
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+            pump(0.05)
+        }
+        pump(0.3)
+        let seen = NSCursor.currentSystem
+        print("\(name): en pantalla \(seen.map { "\($0.image.size) punta \($0.hotSpot)" } ?? "?")")
+        shoot(name)
+    }
+    exit(0)
 }
 
 let out = options.first ?? NSTemporaryDirectory()

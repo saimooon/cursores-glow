@@ -182,8 +182,8 @@ final class Preview: NSView {
     }
 
     private var tiles: [(role: String, label: String, rect: NSRect)] {
-        let w = light.width / 7, v = dark.width / 6
-        return Preview.roles.enumerated().map { i, r in (r.0, r.1, NSRect(x: CGFloat(i % 7) * w, y: 8 + CGFloat(i / 7) * 88, width: w, height: 88)) }
+        let w = (light.width - 12) / 7, v = dark.width / 6
+        return Preview.roles.enumerated().map { i, r in (r.0, r.1, NSRect(x: 6 + CGFloat(i % 7) * w, y: 8 + CGFloat(i / 7) * 88, width: w, height: 88)) }
             + Preview.onDark.enumerated().map { i, r in (r, Preview.roles.first { $0.0 == r }!.1, NSRect(x: CGFloat(i) * v, y: dark.minY + 8, width: v, height: 88)) }
     }
 

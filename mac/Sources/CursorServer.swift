@@ -18,6 +18,8 @@ enum CursorServer {
     private typealias DataSize = @convention(c) (Int32, UnsafePointer<CChar>, UnsafeMutablePointer<Int>) -> Int32
     private typealias Remove = @convention(c) (Int32, UnsafePointer<CChar>, Bool) -> Int32
     private typealias Unregister = @convention(c) (Int32) -> Int32
+    private typealias GetScale = @convention(c) (Int32, UnsafeMutablePointer<Float>) -> Int32
+    private typealias SetScale = @convention(c) (Int32, Float) -> Int32
     private typealias SetCore = @convention(c) (Int32, Int32) -> Int32
 
     private static func find<T>(_ name: String, _ type: T.Type) -> T? {
@@ -33,6 +35,9 @@ enum CursorServer {
     private static let removeCursor = find("CGSRemoveRegisteredCursor", Remove.self)
     private static let unregisterCore = find("CoreCursorUnregisterAll", Unregister.self)
     private static let setCore = find("CoreCursorSet", SetCore.self)
+
+    private static let getScale = find("CGSGetCursorScale", GetScale.self)
+    private static let setScale = find("CGSSetCursorScale", SetScale.self)
 
     static var supported: Bool {
         connection != nil && registerImages != nil && copyImages != nil && dataSize != nil && removeCursor != nil && unregisterCore != nil && setCore != nil
@@ -94,6 +99,14 @@ enum CursorServer {
 
     // MARK: apply and go back
 
+    /// The pointer on the screen stays as it was until something redraws it: its size is touched and left the same.
+    private static func redraw() {
+        var scale: Float = 0
+        guard let getScale = getScale, let setScale = setScale, getScale(cid, &scale) == 0, scale > 0 else { return }
+        _ = setScale(cid, scale + 0.3)
+        _ = setScale(cid, scale)
+    }
+
     private static func backup(_ name: String) -> String { "cl.simonandaur.cursoresglow." + name }
 
     static func build(_ role: String, _ look: Look, _ scale: CGFloat) -> Cursor {
@@ -121,6 +134,7 @@ enum CursorServer {
             }
             guard write(name, built[role]!) else { restore(); throw Failure(description: "macOS rechazó un cursor (\(name)). Se dejaron los originales.") }
         }
+        redraw()
     }
 
     static func restore() {
@@ -132,5 +146,6 @@ enum CursorServer {
         _ = unregisterCore!(cid) // the rest are loaded again by the system when they are asked for
         for id in 0..<45 { _ = setCore!(cid, Int32(id)) }
         _ = setCore!(cid, 0)
+        redraw()
     }
 }
