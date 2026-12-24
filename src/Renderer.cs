@@ -11,14 +11,14 @@ namespace CursoresGlow
     {
         public const float Space = 32f;
 
-        class Recipe { public float Outline, Hairline, Sigma, Glow; public Color Top, Bottom; }
+        class Recipe { public float Outline, Hairline, Inner, Sigma, Glow; public Color Top, Bottom; }
 
         static Recipe Of(Style style)
         {
             switch (style)
             {
                 case Style.Claro:
-                    return new Recipe { Outline = 1.35f, Hairline = 0.45f, Sigma = 1.3f, Glow = 0.75f, Top = Color.White, Bottom = Color.FromArgb(236, 239, 245) };
+                    return new Recipe { Outline = 1.6f, Hairline = 0.5f, Inner = 0.55f, Sigma = 1.3f, Glow = 0.75f, Top = Color.White, Bottom = Color.FromArgb(236, 239, 245) };
                 case Style.Oscuro:
                     return new Recipe { Outline = 1.2f, Hairline = 0.3f, Sigma = 1.3f, Glow = 0.75f,
                         Top = Color.FromArgb(32, 35, 43), Bottom = Color.FromArgb(9, 10, 13) };
@@ -40,6 +40,9 @@ namespace CursoresGlow
             // A black accent on a dark body needs a white edge to exist at all on a dark background.
             if (look.Luminance < 0.15f && look.Style != Style.Claro) r.Hairline = 0.9f;
             var result = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
+            // Between a white body and a pale accent there is no contrast: a deep shade of the accent separates them.
+            Color shade = look.Rainbow ? Color.FromArgb(38, 38, 52) : Mix(look.Accent, Color.FromArgb(8, 10, 16), 0.68f);
+            using (var deep = new SolidBrush(shade))
             using (Brush accent = look.AccentBrush(phase))
             using (var body = new LinearGradientBrush(new PointF(0, -1), new PointF(0, 33), r.Top, r.Bottom))
             using (Graphics g = Canvas(result))
@@ -56,13 +59,15 @@ namespace CursoresGlow
                 if (r.Hairline > 0)
                 {
                     // Keeps a pale accent visible on white and a dark one visible on black.
-                    Color edge = look.Luminance > 0.3f ? Color.FromArgb(120, 0, 0, 0) : Color.FromArgb(200, 255, 255, 255);
+                    Color edge = look.Luminance > 0.3f ? (r.Inner > 0 ? Color.FromArgb(225, shade) : Color.FromArgb(120, 0, 0, 0)) : Color.FromArgb(200, 255, 255, 255);
                     using (var hairline = new SolidBrush(edge)) Silhouette(g, glyph, hairline, r.Outline + r.Hairline);
                 }
                 Silhouette(g, glyph, accent, r.Outline);
+                if (r.Inner > 0) Silhouette(g, glyph, deep, r.Inner);
                 foreach (Part p in glyph.Parts) if (p.Kind == PartKind.Body) Fill(g, p, body, glyph.Angular);
-                foreach (Part p in glyph.Parts) if (p.Kind != PartKind.Body) Fill(g, p, accent, glyph.Angular);
-                if (glyph.Spins) Spin(g, glyph, accent, phase);
+                foreach (Part p in glyph.Parts) if (p.Kind != PartKind.Body) Fill(g, p, r.Inner > 0 ? deep : accent, glyph.Angular);
+                if (glyph.Spins && r.Inner > 0) Spin(g, glyph, deep, phase, 1.1f);
+                if (glyph.Spins) Spin(g, glyph, accent, phase, 0);
             }
             return result;
         }
@@ -99,7 +104,7 @@ namespace CursoresGlow
                 Silhouette(g, glyph, rim, r.Outline, false); // round, so no dark spike shows past the light
                 foreach (Part p in glyph.Parts) if (p.Kind == PartKind.Body) Fill(g, p, body, glyph.Angular);
                 foreach (Part p in glyph.Parts) if (p.Kind != PartKind.Body) Fill(g, p, p.Kind == PartKind.Facet ? facet : detail, glyph.Angular);
-                if (glyph.Spins) using (Brush accent = look.AccentBrush(0)) Spin(g, glyph, accent, 2 * phase);
+                if (glyph.Spins) using (Brush accent = look.AccentBrush(0)) Spin(g, glyph, accent, 2 * phase, 0);
                 Light(g, role, look, phase, 1.05f, true, 0);
             }
             return result;
@@ -172,7 +177,7 @@ namespace CursoresGlow
             using (Pen pen = PenOf(brush, p.Width, angular)) g.DrawPath(pen, p.Path);
         }
 
-        static void Spin(Graphics g, Glyph glyph, Brush accent, float phase)
+        static void Spin(Graphics g, Glyph glyph, Brush accent, float phase, float grow)
         {
             // A tail of short segments that thins out behind the head.
             const int segments = 26;
@@ -182,7 +187,7 @@ namespace CursoresGlow
                 float k = (i + 1) / (float)segments;
                 PointF a = glyph.RingPoint(phase + length * i / segments);
                 PointF b = glyph.RingPoint(phase + length * (i + 1) / segments);
-                using (var pen = new Pen(accent, glyph.SpinWidth * (0.15f + 0.75f * k)))
+                using (var pen = new Pen(accent, glyph.SpinWidth * (0.15f + (grow > 0 ? 0.6f : 0.75f) * k) + grow))
                 {
                     pen.StartCap = pen.EndCap = LineCap.Round;
                     g.DrawLine(pen, a, b);

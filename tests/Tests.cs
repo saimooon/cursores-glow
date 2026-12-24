@@ -22,6 +22,7 @@ static class Tests
     {
         if (args.Length == 2 && args[0] == "sheet") { Sheet(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "icon") { File.WriteAllBytes(args[1], CursorFile.Icon(Look.RainbowOf(Style.Gamer))); return 0; }
+        if (args.Length == 2 && args[0] == "light") { Light(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "trace") { Trace(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "shapes") { Shapes(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "window") { Window(args[1]); return 0; }
@@ -189,7 +190,7 @@ static class Tests
     /// <summary>The shapes as data for the web page, in hundredths of a unit: it draws the same cursors.</summary>
     static void Shapes(string file)
     {
-        var js = new System.Text.StringBuilder("/* Generado por build.ps1 de cursores-glow. No editar a mano. */\nwindow.GLOW_SHAPES={");
+        var js = new System.Text.StringBuilder("/* Generado por build.ps1 de cursores-glow. No editar a mano. */\nself.GLOW_SHAPES={");
         foreach (Style style in new[] { Style.Oscuro, Style.Gamer })
         {
             js.Append(style == Style.Gamer ? "},\nangular:{" : "\nround:{");
@@ -243,6 +244,26 @@ static class Tests
                         using (var bg = new SolidBrush(x % 2 == 0 ? Color.White : Color.FromArgb(24, 26, 32))) g.FillRectangle(bg, x * cell, y * cell, cell, cell);
                         using (Bitmap c = Renderer.Draw(roles[y], look, 96, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 4, y * cell + 4, 96, 96));
                         using (Bitmap c = Renderer.Draw(roles[y], look, 32, x / 8f)) g.DrawImage(c, new Rectangle(x * cell + 102, y * cell + 102, 32, 32));
+                    }
+            bmp.Save(file);
+        }
+    }
+
+    /// <summary>The light style in every color, on both backgrounds, large and at real size.</summary>
+    static void Light(string file)
+    {
+        string[] colors = { "verde", "amarillo", "lima", "ambar", "cian", "turquesa", "azul", "rojo", "blanco", "negro", "arcoiris" };
+        string[] roles = { "Arrow", "Hand", "IBeam", "Wait" };
+        using (var bmp = new Bitmap(colors.Length * 104, 2 * 4 * 72))
+        {
+            using (Graphics g = Graphics.FromImage(bmp))
+                for (int y = 0; y < 8; y++)
+                    for (int x = 0; x < colors.Length; x++)
+                    {
+                        using (var bg = new SolidBrush(y < 4 ? Color.White : Color.FromArgb(12, 13, 19))) g.FillRectangle(bg, x * 104, y * 72, 104, 72);
+                        Look look = Look.Parse("claro", colors[x]);
+                        using (Bitmap c = Renderer.Draw(roles[y % 4], look, 64, 0.1f)) g.DrawImage(c, new Rectangle(x * 104 + 2, y * 72 + 4, 64, 64));
+                        using (Bitmap c = Renderer.Draw(roles[y % 4], look, 32, 0.1f)) g.DrawImage(c, new Rectangle(x * 104 + 68, y * 72 + 20, 32, 32));
                     }
             bmp.Save(file);
         }

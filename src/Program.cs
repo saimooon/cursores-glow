@@ -6,7 +6,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Cursores Glow")]
 [assembly: AssemblyDescription("Cursores de todos los colores para Windows")]
 [assembly: AssemblyCompany("Simón Andaur")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace CursoresGlow
 {
