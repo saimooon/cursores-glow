@@ -57,7 +57,7 @@ No muestra nada; responde con el código de salida: 0 listo, 1 error, 2 argument
    macOS 14 o anterior basta con clic derecho sobre la app y **Abrir**.
 3. Elige y aprieta **Instalar y usar**. **Volver al puntero de Apple** deja todo como venía.
 
-Sirve en los Mac con Apple Silicon y con Intel. Se prueba en macOS 15 y 26. **En macOS 12 todavía no está
+Sirve en los Mac con Apple Silicon y con Intel. Probada en los dos con macOS 15 y 26. **En macOS 12 todavía no está
 probada**; está hecha para funcionar desde macOS 11.
 
 - Apple no ofrece una forma oficial de cambiar los cursores de todo el sistema. La app usa las mismas funciones
